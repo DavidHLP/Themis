@@ -20,6 +20,7 @@
 
 <p>
   <strong><a href="#快速接入">快速接入</a></strong> ·
+  <a href="https://davidhlp.github.io/Sites-Themis/zh/">官网</a> ·
   <a href="#规则地图">规则地图</a> ·
   <a href="#可选启用常驻授权">常驻授权</a> ·
   <a href="#更新与迁移">更新与迁移</a> ·
