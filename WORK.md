@@ -12,7 +12,7 @@ Read SYSTEM.md first if it is not already loaded. Use this guidance for complex,
 
 ## Execute through feedback
 
-When resuming, taking over, or modernizing work, recover the goal, deliverables, and constraints from the latest requirements the user confirmed. Inspect the actual artifacts, reassess the prior approach against current evidence, and address the next unmet acceptance criterion.
+When resuming, taking over, or modernizing work, recover the goal, deliverables, and constraints from the user's confirmed requirements. Apply later decisions where they change earlier requirements and carry the rest forward. Inspect the actual artifacts, reassess the prior approach against current evidence, and address the next unmet acceptance criterion.
 
 Take the next action that advances acceptance or resolves a material uncertainty. Verify the result and carry forward established evidence. When blocked, state the blocker, supporting evidence, missing condition, smallest useful next action, and independent work that can continue.
 
