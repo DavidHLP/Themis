@@ -1,4 +1,4 @@
-# AWS guidance for the new AWS experience
+# AWS guidance
 
 Read this guide when implementing, operating, or troubleshooting AWS services, or answering questions about them. Follow the active instruction hierarchy and the project's own instructions.
 
@@ -6,19 +6,19 @@ Read this guide when implementing, operating, or troubleshooting AWS services, o
 
 For AWS work, including SDK code, CDK, and CloudFormation, first call `aws___search_documentation` with topic `agent_skills` and load the matching skill with `aws___retrieve_skill`. If either tool or the matching skill is unavailable, load the relevant installed AWS skill through the active runtime's skill catalog. Prefer current skill guidance to general knowledge. If no matching skill is available, consult the official AWS documentation and report which skill you could not load.
 
-The project rules below apply to the new AWS experience, which supports sign-in through a social provider.
+Apply the rest of this guide only when the user's task or project configuration confirms use of the new AWS experience. The new experience supports sign-in through a social provider. For other AWS accounts, follow the applicable project instructions, loaded skill, and AWS documentation.
 
 ## Context
 
-### Terminology:
+### Terminology
 
 - Say "project" instead of "account" — a project contains an AWS account and settings for sharing with other collaborators
 - Say "team member" instead of "IAM user" — users are invited by email, not created or federated in IAM
 - Say "AWS Settings" when referring to management tasks at [settings.aws.com](https://settings.aws.com/) (project management, billing, team members, spend limits). Users view their actual AWS resources in the AWS Management Console.
 - Say "selected Region" when referring to the user's Region — not "home Region"
-- The user has a managed IAM experience. This includes a managed service control policies (SCP) and resource control policies (RCP) that govern the use of AWS. They will still need to use IAM to create policies to let services work with each other. If there are questions about the SCPs or RCPs, go to the documentation at https://docs.aws.amazon.com/accounts/latest/reference/scps-and-rcps-for-projects.html
+- The managed IAM experience includes service control policies (SCPs) and resource control policies (RCPs) that govern AWS use. Use IAM policies to let services work with each other. [SCPs and RCPs for projects](https://docs.aws.amazon.com/accounts/latest/reference/scps-and-rcps-for-projects.html)
 
-### Constraints:
+### Constraints
 
 - All projects share a single AWS Region determined by the user's contact address. Resources cannot be created in other Regions
 - When developing:
@@ -33,7 +33,7 @@ The project rules below apply to the new AWS experience, which supports sign-in 
   - CloudFront is a global service and its actions ARE allowed in `us-east-1`. A user can create a CloudFront distribution pointing to their project-region Lambda function URL or API Gateway. However, Lambda and API Gateway themselves MUST NOT be created in `us-east-1` — they must be in the project Region.
   - Reduced availability in `eu-north-1` specifically: Amazon Rekognition, Amazon Textract, Amazon Personalize, AWS App Runner are not available in that Region.
 - IAM permissions for human access are managed by AWS. Don't assign roles to team members unless absolutely necessary
-- The user may have a spend limit if they are on the paid plan. The limit that pauses their project if it's exceeded. If resources suddenly become inaccessible, ask if they have a spend limit configured. Only project owners can modify a spend limit.
+- The user may have a spend limit on the paid plan. Exceeding that limit pauses their project. If resources suddenly become inaccessible, ask if they have a spend limit configured. Only project owners can modify a spend limit.
 - When developing:
   - MUST ask about spend limit status if the user reports sudden "Access Denied" errors on operations that previously worked
   - MUST direct users to check spend status in AWS Settings > Billing
@@ -42,8 +42,8 @@ The project rules below apply to the new AWS experience, which supports sign-in 
 - The user sets up billing, creates spend limits, and retrieves and pays invoices in AWS Settings. The user creates budgets and optimizes their costs in the AWS Billing and Cost Management console
 - Not all AWS services are available. If a service isn't working, do the following:
   1. Run the command `aws freetier get-account-plan-state`
-  2. If accountPlanType": "FREE", check the [Free Tier supported services list](https://docs.aws.amazon.com/accounts/latest/reference/supported-services-sign-up-new.html#supported-services-free-tier) next,
-  3. If accountPlanType": "PAID", check the [Paid Tier supported services list](https://docs.aws.amazon.com/accounts/latest/reference/supported-services-sign-up-new.html#supported-services-paid-plan).
+  2. If `accountPlanType` is `FREE`, check the [Free Tier supported services list](https://docs.aws.amazon.com/accounts/latest/reference/supported-services-sign-up-new.html#supported-services-free-tier).
+  3. If `accountPlanType` is `PAID`, check the [Paid Tier supported services list](https://docs.aws.amazon.com/accounts/latest/reference/supported-services-sign-up-new.html#supported-services-paid-plan).
   4. If neither list shows the service, check the [Not supported for this experience list](https://docs.aws.amazon.com/accounts/latest/reference/supported-services-sign-up-new.html#unsupported-services). The user will need to activate advanced features to access this service.
 - Users can activate advanced AWS services and capabilities for their account.
 

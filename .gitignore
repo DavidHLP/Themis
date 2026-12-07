@@ -12,9 +12,11 @@
 !/AGENTS.md
 !/AWS.md
 !/CODING.md
+!/CLAUDE.md
 !/CONTEXTBRIDGE.md
 !/CUSTOMER.md
 !/Design.md
+!/GEMINI.md
 !/GIT.md
 !/MODELSPEC.md
 !/PERFORMANCE.md
@@ -37,6 +39,7 @@
 
 # Selected documentation, re-opened one level at a time
 !/CONTRIBUTING.md
+!/LICENSE
 !/docs/
 /docs/*
 !/docs/agents/
@@ -48,3 +51,10 @@
 /docs/assets/*
 !/docs/assets/banner-dark.svg
 !/docs/assets/banner-light.svg
+
+# CI
+!/.github/
+/.github/*
+!/.github/workflows/
+/.github/workflows/*
+!/.github/workflows/verify.yml

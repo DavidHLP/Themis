@@ -1,24 +1,28 @@
-# Themis 贡献指南
+# Contributing to Themis
 
-欢迎改进共享规则、接入文档和 Linux 工作负载启动器。开始前，从 [README.md](README.md) 了解仓库结构，再按 [SYSTEM.md](SYSTEM.md) 的条件阅读与你的改动有关的专项规则。
+Contributions to the shared rules, setup documentation, and Linux workload launcher are welcome. Start with the [repository overview](README.md), then use [SYSTEM.md](SYSTEM.md) to find the guidance that applies to your change.
 
-## 先确定改动范围
+## Scope the change
 
-- 每个 PR 聚焦一个可独立审查的目标。把无关修复、重排和重构留给单独的改动。
-- 开 issue 前先查现有讨论。更改授权范围、规则加载方式或 `run-lim` 的兼容性约定时，建议先提出方案，说明受影响的运行时、现有用户和迁移方式。措辞修正、小型缺陷修复和补充测试可以直接提交 PR。
-- 修改共享规则时，把约束写在负责该主题的文件里，并从入口按条件引用。共享规则正文用英文，面向使用者的接入说明沿用现有中文。新增需要版本管理的文件时，在 [.gitignore](.gitignore) 加入对应白名单条目。
+- Keep each pull request focused on a change that can be reviewed independently.
+- Check existing discussions before opening an issue. For changes to authorization, rule loading, or `run-lim` compatibility, describe the affected runtimes and users and how existing setups can migrate. Wording fixes, small bug fixes, and regression tests can go straight to a pull request.
+- Keep each shared rule in the file that owns it and link to that file from the appropriate entry point. Write shared rules in English and keep setup changes aligned across the [English](README.md) and [Chinese](README.zh-CN.md) guides. Add new tracked paths to the [.gitignore](.gitignore) allowlist.
 
-## 验证改动
+## Verify the change
 
-- **文档与规则**。审阅完整 diff，运行 `git diff --check`，核对相对链接、标题锚点和按条件加载的文件。涉及接入或加载方式时，按 [README 的接入验证](README.md#3-接入验证) 在受影响的客户端新会话中检查。
-- **`run-lim`**。改动启动器时，在 Linux 上运行以下回归测试。若变更会影响真实的资源限制、取消或进程清理，还需在符合 [运行前提](PERFORMANCE.md#launch-a-cpu-only-job) 的环境中通过实际入口验证受影响的行为。
+- **Documentation and rules.** Review the diff, run `git diff --check`, and check relative links, heading anchors, and conditional file references. For changes to setup or rule loading, follow the [setup verification](README.md#3-verify-the-setup) in a fresh session of each affected client.
+- **Launcher.** Run the regression suite on Linux. This suite is a light check that uses mocked host readings and short subprocesses.
 
   ```sh
   python3 -B -m unittest discover -s tests -p 'test_run_lim.py'
   ```
 
-## 提交与审查
+  For resource controls, cancellation, or process cleanup, also exercise the launcher on a host that meets the [runtime prerequisites](PERFORMANCE.md#launch-a-cpu-only-job).
 
-- 提交标题采用 `type: description`，例如 `docs: clarify runtime setup`。每个提交都须带有经授权的人类签署者的 `Signed-off-by`。Git 配置的提交者就是签署者时，使用 `git commit --signoff`，再核对身份和签署行。详见 [提交要求](GIT.md#commit-message-requirements)。
-- PR 说明要解决的问题、实际改动、已执行的验证及其结果。写明尚未验证的行为和原因。有关联的 issue 时，仅在合并即解决该 issue 的情况下用 `Fixes #123`，其余用 `Refs #123`。
-- 审阅公开内容时，排除凭据、本机授权记录、私有会话链接和未脱敏日志。发布、审查及合并遵循 [GIT.md](GIT.md) 的授权与门禁要求。
+- **CI.** GitHub Actions runs the launcher suite on the minimum and current Python versions and checks local Markdown links and anchors. [Verification workflow](.github/workflows/verify.yml)
+
+## Submit for review
+
+- Use commit titles such as `docs: clarify runtime setup` and include an authorized human sign-off. Verify the effective signer before using `git commit --signoff`. [Commit message requirements](GIT.md#commit-message-requirements)
+- Explain the problem, changes, checks, and any verification gaps in the pull request. Use `Fixes #123` only for an issue the change resolves on merge. Use `Refs #123` for other related issues.
+- Keep credentials, local authorization records, private thread links, and unredacted logs out of public material. [Git and GitHub delivery](GIT.md)

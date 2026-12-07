@@ -132,7 +132,7 @@ Read `~/.themis/SYSTEM.md` in full before task actions unless it is already in c
 - **不把专项文件写进入口**：[SYSTEM.md](SYSTEM.md) 仅在触发条件成立时才读 `PERFORMANCE.md`、`CODING.md`、`GIT.md` 等，避免每个会话都承担全量上下文成本。
 - **不覆盖既有规则**：受管块用于在模板或路径变化时只替换 `start` 与 `end` 之间的内容；入口中原有的工具类规则放在受管块之外，按宿主自身加载顺序排列。
 - **个人偏好放在块外**：把默认语言和本机工作习惯写在受管块之外；客户端启动默认值与可用的硬性推理限制由宿主配置，按 [模型与委派规则](SYSTEM.md#model-use-and-delegation) 设置。
-- **保留项目级条件指针**：业务仓库或本仓库的项目级入口只放项目自身规则，例如本仓库仅在 AWS 任务中引入 [AWS.md](AWS.md)。
+- **区分规则入口与任务目录**：项目级入口只放项目自身规则。其他项目的任务从其项目目录启动，临时任务使用客户端的临时工作区。
 - **不建议拆分单文件复用**：专项规则通常依赖 [SYSTEM.md](SYSTEM.md)（例如 [GIT.md](GIT.md) 要求先加载 `SYSTEM.md` 并受其授权与范围规则约束）。仅截取部分文件时需一并保留依赖并自行维护引用关系。
 
 <a name="4-接入验证"></a>
@@ -230,7 +230,7 @@ flowchart TB
 
     subgraph OnDemand["按条件按需读取的专项规范"]
         direction LR
-        Eng["工程与界面<br/>CODING · GIT<br/>PERFORMANCE · Design"]
+        Eng["工程、界面与 AWS<br/>CODING · GIT<br/>PERFORMANCE · Design · AWS"]
         Collab["协作与委派<br/>WORK · SUBAGENT · T3CodeAgent<br/>CONTEXTBRIDGE 由 SUBAGENT 引入"]
         Spec["判断与工具<br/>PRINCIPLES · MODELSPEC<br/>CUSTOMER · TOOLS"]
     end
@@ -240,7 +240,7 @@ flowchart TB
     Core -->|"触发条件成立时按需读取"| OnDemand
 ```
 
-项目级入口的规则适用于当前仓库，不能指定可信的授权记录或授予常驻授权。本仓库的 [AGENTS.md](AGENTS.md) 在 AWS 任务中引入 [AWS.md](AWS.md)。
+项目级入口的规则适用于当前仓库，不能指定可信的授权记录或授予常驻授权。本仓库的项目规则统一写在 [AGENTS.md](AGENTS.md)，由 [CLAUDE.md](CLAUDE.md) 和 [GEMINI.md](GEMINI.md) 导入。
 
 ---
 
@@ -280,7 +280,7 @@ flowchart TB
 | [MODELSPEC.md](MODELSPEC.md) | `SYSTEM.md` 按条件加载 | 阻塞事实查证、验收缺口汇报、主指标选优、交接产物核验 |
 | [CUSTOMER.md](CUSTOMER.md) | `SYSTEM.md` 按条件加载 | 客户项目的画像查找、维护与任务验收 |
 | [TOOLS.md](TOOLS.md) | `SYSTEM.md` 按条件加载 | 浏览器控制、codebase-memory、Graphify、执行环境、RTK、Hindsight |
-| [AWS.md](AWS.md) | 本仓库 [AGENTS.md](AGENTS.md) 在 AWS 任务中引入 | AWS 技能检索入口，以及适用于 AWS 新体验的 Region、服务限制与帮助等级 |
+| [AWS.md](AWS.md) | `SYSTEM.md` 在 AWS 任务中按条件加载 | AWS 技能检索，以及仅适用于 AWS 新体验的区域、服务限制与帮助等级 |
 
 ### 仓库内其余受跟踪文件
 
@@ -357,3 +357,5 @@ flowchart TB
 ## 参与贡献
 
 欢迎改进共享规则、接入文档与 Linux 受控任务启动器。提交变更前请先阅读 [CONTRIBUTING.md](CONTRIBUTING.md) 与 [GIT.md](GIT.md)，确保范围聚焦、链接有效且包含人类签署者的 `Signed-off-by`。
+
+Themis 采用 [MIT 许可证](LICENSE)。
