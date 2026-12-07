@@ -200,10 +200,16 @@ def arm_cooldown(fd):
 def mark_idle(fd):
     marker = os.open("idle", os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600, dir_fd=fd)
     try:
-        os.fsync(marker)
-    finally:
-        os.close(marker)
-    os.fsync(fd)
+        with closing_fd(marker):
+            os.fsync(marker)
+        os.fsync(fd)
+    except (Cancelled, OSError):
+        try:
+            os.unlink("idle", dir_fd=fd)
+            os.fsync(fd)
+        except (Cancelled, OSError) as error:
+            diagnostic(f"could not roll back the idle marker: {error}")
+        raise
 
 
 def verify_slot(fd):
@@ -220,13 +226,7 @@ def qualify_start(cooldown):
         baseline = check_thermal(limit, baseline)
     _, previous_swapout = host_resources()
     time.sleep(INTERVAL)
-    baseline = check_thermal(limit, baseline)
-    cap, swapout = host_resources()
-    if cap < STEP:
-        raise Deferred("insufficient available memory for a job budget")
-    if swapout != previous_swapout:
-        raise Deferred("host is actively swapping")
-    return baseline, swapout, cap
+    return check_thermal(limit, baseline), previous_swapout
 
 
 def verify_scope(quota, cap):
@@ -271,26 +271,31 @@ def check_supervisor(status_fd):
             raise Cancelled(signal.SIGTERM)
 
 
+def sample_workload_host(baseline, swap_state, quota, state_fd):
+    swapout, swap_intervals = swap_state
+    _, current_swapout = sample_host(90000, baseline, quota, state_fd)
+    swap_intervals = swap_intervals + 1 if current_swapout != swapout else 0
+    if swap_intervals >= 3:
+        raise Deferred("host swapping continued for three samples")
+    return current_swapout, swap_intervals
+
+
 def monitor(worker, baseline, swapout, quota, state_fd, status_fd=None):
-    swap_intervals = 0
+    swap_state = (swapout, 0)
     while worker.poll() is None:
         check_supervisor(status_fd)
         try:
-            _, current_swapout = sample_host(90000, baseline, quota, state_fd)
-            swap_intervals = swap_intervals + 1 if current_swapout != swapout else 0
-            if swap_intervals >= 3:
-                raise Deferred("host swapping continued for three samples")
+            swap_state = sample_workload_host(baseline, swap_state, quota, state_fd)
         except LAUNCH_ERRORS as error:
             if worker.poll() is None:
                 raise
             diagnostic(f"leaving cooldown armed after workload exit: {error}")
-            return worker.returncode, False
-        swapout = current_swapout
+            return worker.returncode, None
         try:
-            return worker.wait(timeout=INTERVAL), True
+            return worker.wait(timeout=INTERVAL), swap_state
         except subprocess.TimeoutExpired:
             pass
-    return worker.returncode, True
+    return worker.returncode, swap_state
 
 
 def scope_empty_except_monitor(scope):
@@ -348,10 +353,17 @@ def run_workload_in_scope(quota, cap, command, status_fd=None):
     with closing_fd(kill_fd):
         with host_slot() as fd:
             cooldown = arm_cooldown(fd)
+            cooldown_complete = not cooldown
             if cooldown:
                 print("run-lim: qualifying 10 seconds of host cooldown", file=sys.stderr, flush=True)
             try:
-                baseline, swapout, available_cap = qualify_start(cooldown)
+                baseline, previous_swapout = qualify_start(cooldown)
+                cooldown_complete = True
+                available_cap, swapout = host_resources()
+                if available_cap < STEP:
+                    raise Deferred("insufficient available memory for a job budget")
+                if swapout != previous_swapout:
+                    raise Deferred("host is actively swapping")
                 effective_cap = min(cap, available_cap)
                 if effective_cap < cap:
                     subprocess.run(["/usr/bin/systemctl", "--user", "--runtime", "set-property", UNIT,
@@ -361,8 +373,7 @@ def run_workload_in_scope(quota, cap, command, status_fd=None):
                 if current_cap < effective_cap or current_swapout != swapout:
                     raise Deferred("host memory or swapping changed during final admission")
             except LAUNCH_ERRORS as error:
-                # Keep prior cooldown and thermal stops armed. No worker has been started here.
-                if not cooldown and not isinstance(error, ThermalDeferred):
+                if cooldown_complete and not isinstance(error, ThermalDeferred):
                     verify_slot(fd)
                     mark_idle(fd)
                 raise
@@ -372,7 +383,7 @@ def run_workload_in_scope(quota, cap, command, status_fd=None):
                 check_supervisor(status_fd)
                 worker = subprocess.Popen(worker_command(command), env=env, start_new_session=True,
                                           stdin=subprocess.DEVNULL)
-                code, healthy_exit = monitor(worker, baseline, swapout, quota, fd, status_fd)
+                code, swap_state = monitor(worker, baseline, swapout, quota, fd, status_fd)
                 if not scope_empty_except_monitor(scope):
                     raise Deferred("processes remained in the scope after the command exited")
             except Exception as error:
@@ -387,19 +398,36 @@ def run_workload_in_scope(quota, cap, command, status_fd=None):
                 except Exception as cleanup_error:
                     diagnostic(f"workload cleanup failed: {cleanup_error}")
                 raise
-            if healthy_exit:
+            if swap_state is not None:
                 try:
-                    sample_host(90000, baseline, quota, fd)
+                    sample_workload_host(baseline, swap_state, quota, fd)
                 except LAUNCH_ERRORS as error:
                     diagnostic(f"leaving cooldown armed after workload exit: {error}")
                 else:
-                    mark_idle(fd)
+                    try:
+                        mark_idle(fd)
+                    except OSError as error:
+                        diagnostic(f"could not record idle after workload exit: {error}")
             return code if code >= 0 else 128 - code
+
+
+def scope_status_pipe():
+    fds = list(os.pipe())
+    try:
+        for index, fd in enumerate(fds):
+            if fd < 3:
+                # Avoid putting protocol traffic on a child's standard streams.
+                fds[index] = fcntl.fcntl(fd, fcntl.F_DUPFD_CLOEXEC, 3)
+                os.close(fd)
+    except BaseException:
+        with closing_fd(fds[0]), closing_fd(fds[1]):
+            raise
+    return fds
 
 
 def run_scope(argv, command):
     # The scope process may disappear in cgroup.kill, or systemd may reject it before exec.
-    read_fd, write_fd = os.pipe()
+    read_fd, write_fd = scope_status_pipe()
     process = pending = None
     forwarded = False
 
@@ -430,11 +458,12 @@ def run_scope(argv, command):
             status = os.read(read_fd, 2)
         except BlockingIOError:
             status = b""
-    if code == -signal.SIGKILL and len(status) == 2:
+    started = status.startswith(b"\0")
+    if code == -signal.SIGKILL and started and len(status) == 2:
         return status[1]
     if code < 0:
         return 128 - code
-    if not status:
+    if not started:
         raise Deferred(f"systemd did not start the workload scope (exit {code})")
     return code
 
