@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 import signal
 import subprocess
+import sys
 import tempfile
 import unittest
 from unittest.mock import ANY, MagicMock, patch
@@ -49,15 +50,39 @@ class CompatibilityTests(unittest.TestCase):
             stack.enter_context(patch.object(
                 Path, "read_text", autospec=True, side_effect=lambda path, **_: proc_files[path]
             ))
-            execute = stack.enter_context(patch.object(os, "execv"))
+            execute = stack.enter_context(patch.object(run_lim, "run_scope"))
 
             run_lim.main(["--single-worker", "--", "/usr/bin/true"])
 
         execute.assert_called_once()
-        executable, argv = execute.call_args.args
-        self.assertEqual(executable, "/usr/bin/systemd-run")
+        argv, command = execute.call_args.args
+        self.assertEqual(argv[0], "/usr/bin/systemd-run")
+        self.assertEqual(command, ["/usr/bin/true"])
         self.assertIn("--scope", argv)
         self.assertIn("--unit=myworkflow-heavy.scope", argv)
+
+    def test_scope_rejection_is_deferred_and_worker_failure_is_preserved(self):
+        child = [sys.executable, "-B", "-c"]
+        with self.assertRaisesRegex(run_lim.Deferred, "systemd did not start"):
+            run_lim.run_scope([*child, "raise SystemExit(1)"], [])
+        for code in (0, 1, os.EX_TEMPFAIL):
+            with self.subTest(code=code):
+                script = "import os, sys; os.write(int(sys.argv[1]), bytes([0])); sys.exit(int(sys.argv[2]))"
+                self.assertEqual(run_lim.run_scope([*child, script], [str(code)]), code)
+
+    def test_scope_kill_reports_the_scoped_monitors_stop_reason(self):
+        script = ("import os, signal, sys; os.write(int(sys.argv[1]), bytes([0, os.EX_TEMPFAIL])); "
+                  "os.kill(os.getpid(), signal.SIGKILL)")
+        self.assertEqual(run_lim.run_scope([sys.executable, "-B", "-c", script], []), os.EX_TEMPFAIL)
+
+    def test_scope_detects_loss_of_its_supervisor(self):
+        reader, writer = os.pipe()
+        with run_lim.closing_fd(writer):
+            with run_lim.closing_fd(reader):
+                run_lim.check_supervisor(writer)
+            with self.assertRaises(run_lim.Cancelled) as result:
+                run_lim.check_supervisor(writer)
+        self.assertEqual(result.exception.sig, signal.SIGTERM)
 
     def test_launcher_reuses_the_pre_rename_host_lock_and_cooldown(self):
         legacy_path = Path("/var/tmp/myworkflow-heavy")
@@ -126,7 +151,7 @@ class GuardTests(unittest.TestCase):
             with self.assertRaisesRegex(run_lim.Deferred, "host slot changed"):
                 run_lim.verify_slot(state_fd)
 
-    @patch.object(run_lim, "host_resources", return_value=(run_lim.GIB, (1, 1)))
+    @patch.object(run_lim, "host_resources", return_value=(run_lim.GIB, 1))
     @patch.object(run_lim, "thermal_sample", return_value=({"package0": 79000}, {"cpu0": 1}))
     @patch.object(run_lim.time, "sleep")
     def test_cooldown_requires_six_stable_samples(self, sleep, thermal, _resources):
@@ -137,11 +162,27 @@ class GuardTests(unittest.TestCase):
         with self.assertRaisesRegex(run_lim.Deferred, "throttle counters changed"):
             run_lim.qualify_start(cooldown=True)
 
+    @patch.object(run_lim.time, "sleep")
+    @patch.object(run_lim, "check_thermal")
+    @patch.object(run_lim, "memory_budget", return_value=(4 * run_lim.GIB, 2 * run_lim.GIB, run_lim.GIB))
+    def test_admission_ignores_swap_in_and_defers_on_swap_out(self, _budget, _thermal, _sleep):
+        vmstat = iter(("pswpin 10\npswpout 11", "pswpin 15\npswpout 11",
+                       "pswpin 15\npswpout 11", "pswpin 15\npswpout 12"))
+
+        def read(path):
+            return next(vmstat) if path.name == "vmstat" else "some avg10=0.00"
+
+        with patch.object(run_lim, "read", side_effect=read):
+            self.assertEqual(run_lim.qualify_start(cooldown=False)[1:], (11, run_lim.GIB))
+            with self.assertRaisesRegex(run_lim.Deferred, "host is actively swapping"):
+                run_lim.qualify_start(cooldown=False)
+
     @patch.object(run_lim, "quota_percent", return_value=200)
-    @patch.object(run_lim, "host_resources", return_value=(run_lim.GIB, (1, 1)))
+    @patch.object(run_lim, "host_resources", return_value=(run_lim.GIB, 1))
     @patch.object(run_lim, "thermal_sample", return_value=({"package0": 79000}, {"cpu0": 1}))
     def test_monitor_samples_before_wait_and_propagates_exit_code(self, thermal, resources, quota):
         worker = MagicMock(returncode=None)
+        worker.poll.side_effect = lambda: worker.returncode
         baseline = (frozenset({"package0"}), {"cpu0": 1})
         with run_lim.host_slot() as fd, patch.object(run_lim, "verify_slot", wraps=run_lim.verify_slot) as slot:
             checks = (thermal, resources, quota, slot)
@@ -155,8 +196,26 @@ class GuardTests(unittest.TestCase):
                 return 7
 
             worker.wait.side_effect = wait_for_worker
-            self.assertEqual(run_lim.monitor(worker, baseline, (1, 1), 200, fd), 7)
-            self.assertEqual([check.call_count for check in checks], [3] * 4)
+            self.assertEqual(run_lim.monitor(worker, baseline, 1, 200, fd), (7, True))
+            self.assertEqual([check.call_count for check in checks], [2] * 4)
+
+    def test_monitor_preserves_exit_if_worker_finishes_during_failed_sample(self):
+        worker = MagicMock(returncode=7)
+        worker.poll.side_effect = [None, 7]
+        with patch.object(run_lim, "sample_host", side_effect=run_lim.ThermalDeferred("hot")), patch.object(
+            run_lim, "diagnostic"
+        ) as diagnostic:
+            self.assertEqual(run_lim.monitor(worker, None, 1, 200, None), (7, False))
+        diagnostic.assert_called_once_with("leaving cooldown armed after workload exit: hot")
+
+    @patch.object(run_lim, "sample_host", side_effect=[(run_lim.GIB, 2), (run_lim.GIB, 3), (run_lim.GIB, 4)])
+    def test_monitor_defers_after_three_swap_out_samples(self, _sample):
+        worker = MagicMock()
+        worker.poll.return_value = None
+        worker.wait.side_effect = subprocess.TimeoutExpired("bwrap", run_lim.INTERVAL)
+        with self.assertRaisesRegex(run_lim.Deferred, "host swapping continued"):
+            run_lim.monitor(worker, None, 1, 200, None)
+        self.assertEqual(worker.wait.call_count, 2)
 
     def test_scoped_workload_returns_zero_and_cleans_up_with_reduced_memory_cap(self):
         scope = self.fake_scope()
@@ -177,12 +236,29 @@ class GuardTests(unittest.TestCase):
         self.stack.enter_context(patch.object(run_lim, "verify_scope", return_value=scope))
         self.assert_scoped_workload_exit(scope, run_lim.GIB, worker_code=-signal.SIGTERM, expected_code=143)
 
+    @patch.object(run_lim.signal, "signal")
+    @patch.object(run_lim, "qualify_start", return_value=(None, 1, run_lim.GIB))
+    def test_hot_post_exit_sample_preserves_success_and_leaves_cooldown_armed(self, _qualify, _signal):
+        scope = self.fake_scope()
+        (scope / "cgroup.procs").write_text(f"{os.getpid()}\n", encoding="ascii")
+        worker = MagicMock()
+        worker.poll.return_value = None
+        worker.wait.return_value = 0
+        samples = [(run_lim.GIB, 1), (run_lim.GIB, 1), run_lim.ThermalDeferred("hot")]
+        with patch.object(run_lim, "verify_scope", return_value=scope), patch.object(
+            run_lim.subprocess, "Popen", return_value=worker
+        ), patch.object(run_lim, "sample_host", side_effect=samples), patch.object(run_lim, "diagnostic"):
+            self.assertEqual(run_lim.run_workload_in_scope(200, run_lim.GIB, ["/usr/bin/true"]), 0)
+        self.assertFalse((self.path / "idle").exists())
+        worker.kill.assert_not_called()
+
     @patch.object(run_lim, "quota_percent", return_value=200)
-    @patch.object(run_lim, "host_resources", return_value=(run_lim.GIB, (1, 1)))
+    @patch.object(run_lim, "host_resources", return_value=(run_lim.GIB, 1))
     @patch.object(run_lim, "thermal_sample", return_value=({"package0": 79000}, {"cpu0": 1}))
     def assert_scoped_workload_exit(self, scope, cap, thermal, resources, quota, *, worker_code, expected_code):
         (scope / "cgroup.procs").write_text(f"{os.getpid()}\n", encoding="ascii")
         worker = MagicMock(returncode=None)
+        worker.poll.side_effect = lambda: worker.returncode
         baseline = (frozenset({"package0"}), {"cpu0": 1})
         real_open = os.open
         kill_fd = None
@@ -206,7 +282,7 @@ class GuardTests(unittest.TestCase):
         worker.wait.side_effect = wait_for_worker
         self.stack.enter_context(patch.object(run_lim.os, "open", side_effect=open_file))
         self.stack.enter_context(patch.object(run_lim.signal, "signal"))
-        self.stack.enter_context(patch.object(run_lim, "qualify_start", return_value=(baseline, (1, 1), run_lim.GIB)))
+        self.stack.enter_context(patch.object(run_lim, "qualify_start", return_value=(baseline, 1, run_lim.GIB)))
         self.stack.enter_context(patch.object(run_lim.subprocess, "Popen", side_effect=launch_worker))
         slot = self.stack.enter_context(patch.object(run_lim, "verify_slot", wraps=run_lim.verify_slot))
         empty = self.stack.enter_context(patch.object(
@@ -221,8 +297,8 @@ class GuardTests(unittest.TestCase):
         self.assert_fd_closed(kill_fd)
 
     @patch.object(run_lim.signal, "signal")
-    @patch.object(run_lim, "sample_host", return_value=(run_lim.GIB, (1, 1)))
-    @patch.object(run_lim, "qualify_start", return_value=(None, (1, 1), run_lim.GIB))
+    @patch.object(run_lim, "sample_host", return_value=(run_lim.GIB, 1))
+    @patch.object(run_lim, "qualify_start", return_value=(None, 1, run_lim.GIB))
     def test_cancelled_workload_stops_and_closes_kill_descriptor(self, _qualify, _sample, _signal):
         scope = self.fake_scope()
         (scope / "cgroup.procs").write_text(f"{os.getpid()}\n", encoding="ascii")
@@ -243,8 +319,8 @@ class GuardTests(unittest.TestCase):
         self.assert_fd_closed(stop.call_args.args[1])
         self.assertFalse((self.path / "idle").exists())
 
-    @patch.object(run_lim, "sample_host", return_value=(run_lim.GIB, (1, 1)))
-    @patch.object(run_lim, "qualify_start", return_value=(None, (1, 1), run_lim.GIB))
+    @patch.object(run_lim, "sample_host", return_value=(run_lim.GIB, 1))
+    @patch.object(run_lim, "qualify_start", return_value=(None, 1, run_lim.GIB))
     def test_second_cancellation_during_stop_kills_scope_and_preserves_first(self, _qualify, _sample):
         scope = self.fake_scope()
         (scope / "cgroup.procs").write_text(f"{os.getpid()}\n", encoding="ascii")
@@ -280,8 +356,8 @@ class GuardTests(unittest.TestCase):
         self.assertFalse((self.path / "idle").exists())
 
     @patch.object(run_lim.signal, "signal")
-    @patch.object(run_lim, "sample_host", return_value=(run_lim.GIB, (1, 1)))
-    @patch.object(run_lim, "qualify_start", return_value=(None, (1, 1), run_lim.GIB))
+    @patch.object(run_lim, "sample_host", return_value=(run_lim.GIB, 1))
+    @patch.object(run_lim, "qualify_start", return_value=(None, 1, run_lim.GIB))
     def test_cgroup_kill_write_failure_reports_error_and_preserves_cancellation(self, _qualify, _sample, _signal):
         scope = self.fake_scope()
         (scope / "cgroup.procs").write_text(f"{os.getpid()}\n{os.getpid() + 1}\n", encoding="ascii")
@@ -328,8 +404,8 @@ class GuardTests(unittest.TestCase):
                 self.assertFalse((self.path / "idle").exists())
 
     @patch.object(run_lim.signal, "signal")
-    @patch.object(run_lim, "sample_host", return_value=(run_lim.GIB, (1, 1)))
-    @patch.object(run_lim, "qualify_start", return_value=(None, (1, 1), run_lim.GIB))
+    @patch.object(run_lim, "sample_host", return_value=(run_lim.GIB, 1))
+    @patch.object(run_lim, "qualify_start", return_value=(None, 1, run_lim.GIB))
     def test_cancelled_worker_launch_kills_scope_residue(self, _qualify, _sample, _signal):
         scope = self.fake_scope()
         cancellation = run_lim.Cancelled(signal.SIGTERM)
@@ -355,7 +431,7 @@ class GuardTests(unittest.TestCase):
         self.assertFalse((self.path / "idle").exists())
 
     @patch.object(run_lim, "quota_percent", return_value=200)
-    @patch.object(run_lim, "host_resources", return_value=(run_lim.GIB, (1, 1)))
+    @patch.object(run_lim, "host_resources", return_value=(run_lim.GIB, 1))
     @patch.object(run_lim, "thermal_sample")
     def test_monitor_stops_if_a_package_sensor_disappears(self, thermal, _resources, _quota):
         stable = ({"package0": 79000, "package1": 79000}, {"cpu0": 1})
@@ -366,7 +442,7 @@ class GuardTests(unittest.TestCase):
         baseline = (frozenset({"package0", "package1"}), {"cpu0": 1})
         self.stack.enter_context(patch.object(run_lim, "verify_scope", return_value=self.fake_scope()))
         self.stack.enter_context(patch.object(run_lim.signal, "signal"))
-        self.stack.enter_context(patch.object(run_lim, "qualify_start", return_value=(baseline, (1, 1), run_lim.GIB)))
+        self.stack.enter_context(patch.object(run_lim, "qualify_start", return_value=(baseline, 1, run_lim.GIB)))
         self.stack.enter_context(patch.object(run_lim.subprocess, "Popen", return_value=worker))
         self.stack.enter_context(patch.object(run_lim, "scope_empty_except_monitor", return_value=True))
         with self.assertRaisesRegex(run_lim.Deferred, "package sensor set changed"):
@@ -374,23 +450,39 @@ class GuardTests(unittest.TestCase):
         worker.kill.assert_called_once_with()
         self.assertFalse((self.path / "idle").exists())
 
-    @patch.object(run_lim, "qualify_start", side_effect=run_lim.Deferred("thermal gate"))
+    @patch.object(run_lim, "qualify_start", side_effect=run_lim.ThermalDeferred("thermal gate"))
     @patch.object(run_lim.subprocess, "Popen")
     def test_admission_failure_never_launches(self, launch, _qualify):
         scope = self.fake_scope()
+        with run_lim.host_slot() as fd:
+            run_lim.mark_idle(fd)
         with patch.object(run_lim, "verify_scope", return_value=scope), patch.object(run_lim.signal, "signal"):
             with self.assertRaisesRegex(run_lim.Deferred, "thermal gate"):
                 run_lim.run_workload_in_scope(200, run_lim.GIB, ["/usr/bin/true"])
         launch.assert_not_called()
         self.assertFalse((self.path / "idle").exists())
 
+    @patch.object(run_lim.signal, "signal")
+    @patch.object(run_lim, "qualify_start", side_effect=run_lim.Deferred("host is actively swapping"))
+    @patch.object(run_lim.subprocess, "Popen")
+    def test_nonthermal_admission_failure_restores_preexisting_idle_marker(self, launch, qualify, _signal):
+        scope = self.fake_scope()
+        with run_lim.host_slot() as fd:
+            run_lim.mark_idle(fd)
+        with patch.object(run_lim, "verify_scope", return_value=scope):
+            with self.assertRaisesRegex(run_lim.Deferred, "host is actively swapping"):
+                run_lim.run_workload_in_scope(200, run_lim.GIB, ["/usr/bin/true"])
+        qualify.assert_called_once_with(False)
+        launch.assert_not_called()
+        self.assertTrue((self.path / "idle").exists())
+
     def test_failed_final_memory_or_swap_check_never_launches(self):
         scope = self.fake_scope()
         cap, reduced_cap = 2 * run_lim.GIB, run_lim.GIB
-        swap = (1, 1)
+        swap = 1
         for qualified_cap, final_cap, final_swap in (
             (cap, cap - run_lim.STEP, swap),
-            (cap, cap, (1, 2)),
+            (cap, cap, 2),
             (reduced_cap, reduced_cap - run_lim.STEP, swap),
         ):
             with ExitStack() as stack:
@@ -405,7 +497,7 @@ class GuardTests(unittest.TestCase):
                 ))
 
                 with self.assertRaisesRegex(run_lim.Deferred, "host memory or swapping changed"):
-                    run_lim.main(["--_scope", "200", str(cap), "/usr/bin/true"])
+                    run_lim.run_workload_in_scope(200, cap, ["/usr/bin/true"])
                 launch.assert_not_called()
                 self.assertFalse((self.path / "idle").exists())
 

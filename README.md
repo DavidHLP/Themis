@@ -140,7 +140,7 @@ Read `~/.themis/SYSTEM.md` in full before task actions unless it is already in c
 
 - Let [SYSTEM.md](SYSTEM.md) load specialized files only as needed. Keep those files in the checkout because they depend on its shared scope and rules.
 - Maintain existing instructions and personal preferences outside the managed block. Set startup defaults and enforced limits in the host configuration. [Model use and delegation](SYSTEM.md#model-use-and-delegation)
-- Keep repository-specific rules in the project-level entry. For example, this repository loads [AWS.md](AWS.md) for AWS work.
+- Keep repository-specific rules in the project-level entry. Open unrelated work in its own project directory or in your client's scratch workspace.
 
 <a name="3-接入验证"></a>
 <a name="4-接入验证"></a>
@@ -238,7 +238,7 @@ flowchart TB
 
     subgraph OnDemand["Specialized guidance loaded on demand"]
         direction LR
-        Eng["Engineering and design<br/>CODING · GIT<br/>PERFORMANCE · Design"]
+        Eng["Engineering, design, and AWS<br/>CODING · GIT<br/>PERFORMANCE · Design · AWS"]
         Collab["Collaboration and delegation<br/>WORK · SUBAGENT · T3CodeAgent<br/>SUBAGENT points to CONTEXTBRIDGE"]
         Spec["Judgment and tools<br/>PRINCIPLES · MODELSPEC<br/>CUSTOMER · TOOLS"]
     end
@@ -248,7 +248,7 @@ flowchart TB
     Core -->|"Conditional reading"| OnDemand
 ```
 
-Project-level instructions apply to the current repository. For example, this repository’s [AGENTS.md](AGENTS.md) points to [AWS.md](AWS.md) for AWS tasks.
+Project-level instructions apply to the current repository. Themis keeps its project instructions in [AGENTS.md](AGENTS.md), which [CLAUDE.md](CLAUDE.md) and [GEMINI.md](GEMINI.md) import.
 
 ---
 
@@ -290,7 +290,7 @@ Start with [SYSTEM.md](SYSTEM.md) and follow its conditions to the relevant file
 | [MODELSPEC.md](MODELSPEC.md) | When `SYSTEM.md` calls for the relevant section. | Blockers, acceptance gaps, quantitative trials, and handoffs. |
 | [CUSTOMER.md](CUSTOMER.md) | When task intake reveals a customer-project signal. | Customer profiles and project acceptance. |
 | [TOOLS.md](TOOLS.md) | Before using the relevant tool or workflow. | Browser control, code exploration, execution environments, RTK, and Hindsight. |
-| [AWS.md](AWS.md) | For AWS work in this repository, as directed by `AGENTS.md`. | AWS skill discovery and guidance for the new AWS experience. |
+| [AWS.md](AWS.md) | Before AWS work, as directed by `SYSTEM.md`. | AWS skill discovery and guidance scoped to the new AWS experience. |
 
 ### Other repository files
 
@@ -373,3 +373,5 @@ Install tools as needed. The links in the last column point to Themis guidance w
 ## Contributing
 
 Contributions to the shared rules, setup documentation, and Linux workload launcher are welcome. Keep the diff focused, check the affected links and behavior, and include the human signer’s `Signed-off-by` trailer. [Contribution guide](CONTRIBUTING.md) · [Commit message requirements](GIT.md#commit-message-requirements)
+
+Themis is available under the [MIT License](LICENSE).
