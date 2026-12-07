@@ -20,6 +20,7 @@
 
 <p>
   <strong><a href="#quick-start">Quick start</a></strong> ·
+  <a href="https://davidhlp.github.io/Sites-Themis/">Website</a> ·
   <a href="#rule-map">Rule map</a> ·
   <a href="#standing-authorization">Standing authorization</a> ·
   <a href="#updates-and-migration">Updates and migration</a> ·
