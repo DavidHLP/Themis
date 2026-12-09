@@ -11,5 +11,5 @@ The foreground agent handles user interaction, implements directly by default, a
 
 ## Handoff and delivery
 
-- `delegate_task` does not inherit parent history. Provide a self-contained brief with only the context needed for the assignment. Preserve exact wording, thread links, IDs, commands, and paths when they matter to the task and are authorized to share.
+- `delegate_task` does not inherit parent history and may run on a provider or runtime that does not load the parent's global instruction files. Provide a self-contained brief following [SUBAGENT_INSTRUCTIONS.md](SUBAGENT_INSTRUCTIONS.md) with only the context, bounds, and limits needed for the assignment. Preserve exact wording, thread links, IDs, commands, and paths when they matter to the task and are authorized to share.
 - Children return evidence, results, and questions to their parent. Use runtime notifications and the existing assignment record for follow-ups. The foreground agent resolves gaps, verifies the integrated result, and communicates with the user. It owns PR and CI watching within the task's authorization.
