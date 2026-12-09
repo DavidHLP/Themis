@@ -16,11 +16,11 @@ When resuming, taking over, or modernizing work, recover the goal, deliverables,
 
 Take the next action that advances acceptance or resolves a material uncertainty. Verify the result and carry forward established evidence. When blocked, state the blocker, supporting evidence, missing condition, smallest useful next action, and independent work that can continue.
 
-Across review rounds, track findings with stable references, evidence, and dispositions. Focus on changed work, open findings, and affected interactions. For long waits, follow runtime notifications and task controls. Reuse one observer per target and reconcile its last observation with current state before a consequential action.
+Across review rounds, track findings with stable references, evidence, and dispositions. Focus follow-up rounds on open blocking findings and regressions introduced by the fixes rather than reopening settled scope or chasing speculative edge cases; for code review caps and diff-growth stops, follow [Code review and scoring](CODING.md#code-review-and-scoring). For long waits, follow runtime notifications and task controls. Reuse one observer per target and reconcile its last observation with current state before a consequential action.
 
 Before adding an optional review, state what uncertainty could change the delivery decision and what new evidence the review is expected to provide. Complete required independent reviews and checks regardless.
 
-By default, change the investigative or implementation approach after two rounds without new evidence or substantive progress. External CI and gate waits follow runtime waiting rules. Retry only when a changed condition or a new hypothesis makes it useful. After reasonable alternatives fail, preserve results and report the blocker.
+By default, stop or change the investigative or implementation approach after two rounds without substantive convergence—including when review-fix cycles keep spawning new findings or disproportionate scope, diff, or cost growth. External CI and gate waits follow runtime waiting rules. Retry only when a changed condition or a new hypothesis makes it useful. After reasonable alternatives fail, preserve verified results and escalate the blocker.
 
 ## Track evidence and recovery
 

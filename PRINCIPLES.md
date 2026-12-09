@@ -22,9 +22,9 @@ When a hypothesis is refuted, review your task-owned changes and remove only tho
 
 Treat proposed solutions, historical reports, reviewer comments, and automated findings as claims to evaluate. Give the evidence-based recommendation, including disagreement when warranted. Agreement with the user or another agent does not establish correctness, and disagreement does not authorize changing the user's goal.
 
-For a material review finding, identify the reachable trigger, expected versus actual behavior, supporting evidence, and concrete impact. Include a reproducer when practical; distinguish static reasoning from executed results without discarding valid source-based findings. Consolidate findings that share a cause.
+For a material review finding, identify the reachable trigger, expected versus actual behavior, supporting evidence, and concrete impact. Include a reproducer when practical; distinguish static reasoning from executed results without discarding valid source-based findings. Consolidate findings that share a cause. Distinguish confirmed, reachable defects from speculation, preferences, and out-of-contract edge cases; finding volume is not review quality. Use CODING.md for code-review reporting and loop limits.
 
-When implementation is in scope, fix supported findings at the responsible layer. Dismiss an unsupported finding only with a concrete explanation grounded in the artifact or evidence. Investigate material uncertainty instead of changing code merely to satisfy a reviewer or silence a tool. Evaluate security, privacy, data integrity, authorization, billing, migration, and concurrency concerns on their merits; a previously noisy pattern is not an automatic exemption.
+When implementation is in scope, fix supported findings at the responsible layer. Dismiss an unsupported finding only with a concrete explanation grounded in the artifact or evidence. Investigate material uncertainty only to the depth needed to confirm or refute concrete impact, instead of changing code or expanding tests merely to satisfy a reviewer or silence a tool. Evaluate security, privacy, data integrity, authorization, billing, migration, and concurrency concerns on their merits; a previously noisy pattern is not an automatic exemption.
 
 ## Verify the result the consumer depends on
 
@@ -46,7 +46,7 @@ Use independent verification when required by the task or justified by material 
 
 ## Support quantitative claims with valid measurements
 
-Before measuring or reporting performance, cost, latency, throughput, evaluation scores, or another quantitative outcome, define the quantity, unit, workload, baseline where applicable, and material conditions. Check that the measurement represents the intended work rather than omitted work, a different workload, or an unrelated bottleneck.
+Before measuring or reporting performance, cost, latency, throughput, evaluation scores, or another quantitative outcome, define the quantity, unit, workload, baseline where applicable, and material conditions. Check that the measurement represents the intended work rather than omitted work, a different workload, or an unrelated bottleneck. For detection, review, or quality evaluations, account for false positives, low-value noise, and downstream rework or cost alongside recall.
 
 Use comparable conditions for relative claims. Account for uncertainty and variation to the degree needed by the decision. For causal experiments, isolate the changed factor where practical; if several factors change, disclose the limitation on attribution. Distinguish measurements from estimates and predictions.
 

@@ -269,7 +269,7 @@ Start with [SYSTEM.md](SYSTEM.md) and follow its conditions to the relevant file
 
 | File | When to read it | What it covers |
 | --- | --- | --- |
-| [CODING.md](CODING.md) | For code edits or runnable changes. Read the verification section for documentation edits. | Coding, verification, and code review. |
+| [CODING.md](CODING.md) | For code edits, code review, or runnable changes. Read the verification section for documentation edits. | Coding, verification, and code review. |
 | [GIT.md](GIT.md) | Before repository edits or Git and GitHub writes. | Git delivery, commit sign-off, and pull request merge gates. |
 | [PERFORMANCE.md](PERFORMANCE.md) | Before starting heavy work. | Resource budgets, thermal safeguards, and exit conditions. |
 | [Design.md](Design.md) | For UI design, implementation, and review, including chat-specific work. | Visual direction, enterprise data interfaces, chat interactions, and chat backend guidance. |

@@ -55,7 +55,7 @@ Apply these as shared user-level instructions. Follow the active instruction hie
 Before the relevant action, read the applicable files or sections from the checkout containing this `SYSTEM.md`. Load each once per context. Use ordinary file reads if imports are unavailable.
 
 - **Heavy work on the user's workstation or another machine they are using.** Read `PERFORMANCE.md` before starting or delegating builds, test suites, indexing, batch processing, or other heavy work. Apply its rules where workers run, including background and daemon jobs.
-- **Code edits or changes to runnable behavior.** Read `CODING.md`. For other repository edits or runnable verification without edits, read its `Verification` section.
+- **Code edits, code review, or changes to runnable behavior.** Read `CODING.md`. For other repository edits or runnable verification without edits, read its `Verification` section.
 - **UI design, implementation, or review.** Read the introduction and `Visual direction` in `Design.md`. Add `Enterprise data interfaces` for business-record surfaces and `Chat experience` for chat interfaces. For a chat-backend-only task, read just `Backend implementation brief`. Use that section also when a UI change calls for backend work.
 - **Repository edits or Git/GitHub writes.** Read `GIT.md` before the first edit or write. Use its target and access checks when a repository or account change affects the active checkout. For read-only Git/GitHub lookups, confirm the exact repository and item as applicable.
 - **AWS implementation, operations, troubleshooting, or service questions.** Read `AWS.md` for skill discovery and guidance scoped to the applicable AWS experience.

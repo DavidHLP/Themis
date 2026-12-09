@@ -259,7 +259,7 @@ flowchart TB
 
 | 文件 | 触发方式 | 职责 |
 | --- | --- | --- |
-| [CODING.md](CODING.md) | `SYSTEM.md` 按条件加载 | 编码、实跑验证、可运行行为变更的代码审查与评分 |
+| [CODING.md](CODING.md) | `SYSTEM.md` 按条件加载 | 编码、实跑验证、代码审查与评分 |
 | [GIT.md](GIT.md) | `SYSTEM.md` 按条件加载 | Git/GitHub 交付、`Signed-off-by`、PR 与合并门禁 |
 | [PERFORMANCE.md](PERFORMANCE.md) | `SYSTEM.md` 按条件加载 | 重型任务的资源预算、热保护及退出条件 |
 | [Design.md](Design.md) | `SYSTEM.md` 按条件加载 | 前端视觉、企业数据界面、聊天交互与聊天后端实施简报 |
