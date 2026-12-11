@@ -1,14 +1,14 @@
 # Complex and ongoing task execution
 
-Read SYSTEM.md first if it is not already loaded. Use this guidance for complex, multi-stage, resumed, or ongoing work. SYSTEM.md governs scope and evidence. Use CODING.md for code and runnable verification. This guidance grants no additional authority.
+Read `SYSTEM.md` first if it is not already loaded. Use this guidance for complex, multi-stage, resumed, or ongoing work. `SYSTEM.md` governs scope and evidence. Use `rules/CODING.md` for code and runnable verification. This guidance grants no additional authority.
 
 ## Establish acceptance and prerequisites
 
 - Identify the requested outcome and sufficient completion evidence. Record criteria when needed for coordination, handoff, or material ambiguity. Use reversible defaults for noncritical gaps.
 - Before applying an approach across similar items, or when the user will choose or approve a result, check the first representative sample against applicable specifications and known selection criteria in the form the user will judge. Record the result and open criteria before narrowing options, and resolve failures that would recur before scaling up. Ask once if an unknown preference determines the choice.
 - Check prerequisites for the next useful action. Reuse known environment facts and resolve actual missing dependencies within scope. Confirm tool, background execution, and cross-session memory availability before relying on them.
-- Before choosing a constrained host or external service for required checks, use a lightweight preflight of the relevant toolchain, resource availability, access, and observable quotas. Follow `PERFORMANCE.md` for heavy work and `TOOLS.md` for execution environments. If the planned path is unavailable, use an already authorized equivalent when available. While a required check is blocked, continue independent work and report that check as unverified.
-- Identify dependencies and time, quota, cost, and iteration limits. Start with proportionate checks and expand on evidence within budget. Follow SUBAGENT_INSTRUCTIONS.md before authorized delegation. The parent owns integration and verification.
+- Before choosing a constrained host or external service for required checks, use a lightweight preflight of the relevant toolchain, resource availability, access, and observable quotas. Follow `rules/PERFORMANCE.md` for heavy work and `rules/TOOLS.md` for execution environments. If the planned path is unavailable, use an already authorized equivalent when available. While a required check is blocked, continue independent work and report that check as unverified.
+- Identify dependencies and time, quota, cost, and iteration limits. Start with proportionate checks and expand on evidence within budget. Follow `rules/SUBAGENT_INSTRUCTIONS.md` before authorized delegation. The parent owns integration and verification.
 
 ## Execute through feedback
 

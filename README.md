@@ -118,7 +118,7 @@ Use the file actually loaded by your client version and profile.
 | **Claude Code** | Typically `~/.claude/CLAUDE.md` on Linux and macOS and `%USERPROFILE%\.claude\CLAUDE.md` on Windows. |
 | **Antigravity / Gemini CLI** | The user-level rule file or `GEMINI.md` loaded by the active profile. |
 | **dsh** | The user-level entry documented for the installed version. |
-| **T3 Code** | The user-level entry for the underlying provider. See [T3CodeAgent.md](T3CodeAgent.md) for delegation. |
+| **T3 Code** | The user-level entry for the underlying provider. See [rules/T3CODEAGENT.md](rules/T3CODEAGENT.md) for delegation. |
 | **JetBrains Air, Cindy, and other clients** | The user-level entry loaded by the active profile. |
 
 > [!WARNING]
@@ -154,7 +154,7 @@ Open a new session with the configured profile from a different working director
 2. **Check the active checkout.** Ask the agent to run this read-only check and compare the answer with your local configuration.
 
    ```text
-   Report the active shared rules root, whether you can read GIT.md from it,
+   Report the active shared rules root, whether you can read rules/GIT.md from it,
    and which standing authorizations you recognize. Do not change any files.
    ```
 
@@ -237,10 +237,10 @@ flowchart TB
     Core["SYSTEM.md<br/>Loaded once per session"]
     Auth["AUTHORIZATION.local.md<br/>Optional · local · ignored by Git"]
 
-    subgraph OnDemand["Specialized guidance loaded on demand"]
+    subgraph OnDemand["Specialized guidance loaded on demand (rules/)"]
         direction LR
-        Eng["Engineering, design, and AWS<br/>CODING · GIT<br/>PERFORMANCE · Design · AWS"]
-        Collab["Collaboration and delegation<br/>WORK · SUBAGENT · T3CodeAgent<br/>SUBAGENT points to CONTEXTBRIDGE"]
+        Eng["Engineering, design, and AWS<br/>CODING · GIT<br/>PERFORMANCE · DESIGN · AWS"]
+        Collab["Collaboration and delegation<br/>WORK · SUBAGENT · T3CODEAGENT<br/>SUBAGENT points to CONTEXTBRIDGE"]
         Spec["Judgment and tools<br/>PRINCIPLES · MODELSPEC<br/>CUSTOMER · TOOLS"]
     end
 
@@ -269,35 +269,35 @@ Start with [SYSTEM.md](SYSTEM.md) and follow its conditions to the relevant file
 
 | File | When to read it | What it covers |
 | --- | --- | --- |
-| [CODING.md](CODING.md) | For code edits, code review, or runnable changes. Read the verification section for documentation edits. | Coding, verification, and code review. |
-| [GIT.md](GIT.md) | Before repository edits or Git and GitHub writes. | Git delivery, commit sign-off, and pull request merge gates. |
-| [PERFORMANCE.md](PERFORMANCE.md) | Before starting heavy work. | Resource budgets, thermal safeguards, and exit conditions. |
-| [Design.md](Design.md) | For UI design, implementation, and review, including chat-specific work. | Visual direction, enterprise data interfaces, chat interactions, and chat backend guidance. |
+| [rules/CODING.md](rules/CODING.md) | For code edits, code review, or runnable changes. Read the verification section for documentation edits. | Coding, verification, and code review. |
+| [rules/GIT.md](rules/GIT.md) | Before repository edits or Git and GitHub writes. | Git delivery, commit sign-off, and pull request merge gates. |
+| [rules/PERFORMANCE.md](rules/PERFORMANCE.md) | Before starting heavy work. | Resource budgets, thermal safeguards, and exit conditions. |
+| [rules/DESIGN.md](rules/DESIGN.md) | For UI design, implementation, and review, including chat-specific work. | Visual direction, enterprise data interfaces, chat interactions, and chat backend guidance. |
 
 ### Ongoing work, collaboration, and delegation
 
 | File | When to read it | What it covers |
 | --- | --- | --- |
-| [WORK.md](WORK.md) | For complex, multi-stage, resumed, or ongoing work. | Acceptance, recovery, feedback, and blockers. |
-| [SUBAGENT_INSTRUCTIONS.md](SUBAGENT_INSTRUCTIONS.md) | Before preparing an authorized delegation. | Model selection, task briefs, and verification. |
-| [T3CodeAgent.md](T3CodeAgent.md) | Before using T3 Code delegation routes. | Task routing, handoff, and delivery. |
-| [CONTEXTBRIDGE.md](CONTEXTBRIDGE.md) | When referenced by the subagent instructions. | Shared decisions, questions, and answers across participants. |
+| [rules/WORK.md](rules/WORK.md) | For complex, multi-stage, resumed, or ongoing work. | Acceptance, recovery, feedback, and blockers. |
+| [rules/SUBAGENT_INSTRUCTIONS.md](rules/SUBAGENT_INSTRUCTIONS.md) | Before preparing an authorized delegation. | Model selection, task briefs, and verification. |
+| [rules/T3CODEAGENT.md](rules/T3CODEAGENT.md) | Before using T3 Code delegation routes. | Task routing, handoff, and delivery. |
+| [rules/CONTEXTBRIDGE.md](rules/CONTEXTBRIDGE.md) | When referenced by the subagent instructions. | Shared decisions, questions, and answers across participants. |
 
 ### Judgment, tools, and specialized work
 
 | File | When to read it | What it covers |
 | --- | --- | --- |
-| [PRINCIPLES.md](PRINCIPLES.md) | For the specific judgment calls identified in `SYSTEM.md`. | Principles for assessing evidence and making scoped decisions. |
-| [MODELSPEC.md](MODELSPEC.md) | When `SYSTEM.md` calls for the relevant section. | Blockers, acceptance gaps, quantitative trials, and handoffs. |
-| [CUSTOMER.md](CUSTOMER.md) | When task intake reveals a customer-project signal. | Customer profiles and project acceptance. |
-| [TOOLS.md](TOOLS.md) | Before using the relevant tool or workflow. | Browser control, code exploration, execution environments, RTK, and Hindsight. |
-| [AWS.md](AWS.md) | Before AWS work, as directed by `SYSTEM.md`. | AWS skill discovery and guidance scoped to the new AWS experience. |
+| [rules/PRINCIPLES.md](rules/PRINCIPLES.md) | For the specific judgment calls identified in `SYSTEM.md`. | Principles for assessing evidence and making scoped decisions. |
+| [rules/MODELSPEC.md](rules/MODELSPEC.md) | When `SYSTEM.md` calls for the relevant section. | Blockers, acceptance gaps, quantitative trials, and handoffs. |
+| [rules/CUSTOMER.md](rules/CUSTOMER.md) | When task intake reveals a customer-project signal. | Customer profiles and project acceptance. |
+| [rules/TOOLS.md](rules/TOOLS.md) | Before using the relevant tool or workflow. | Browser control, code exploration, execution environments, RTK, and Hindsight. |
+| [rules/AWS.md](rules/AWS.md) | Before AWS work, as directed by `SYSTEM.md`. | AWS skill discovery and guidance scoped to the new AWS experience. |
 
 ### Other repository files
 
 - **Repository guidance.** [AGENTS.md](AGENTS.md) and the notes on [domain terminology](docs/agents/domain.md), [issue tracking](docs/agents/issue-tracker.md), and [triage labels](docs/agents/triage-labels.md).
 - **Contribution guide.** Change scope, verification, commit sign-off, and pull request review. [CONTRIBUTING.md](CONTRIBUTING.md)
-- **Linux workload launcher.** Pre-upgrade and current versions share the job lock and cooldown state through `myworkflow-heavy.scope` and `/var/tmp/myworkflow-heavy`. [Launcher](scripts/run-lim) · [Regression tests](tests/test_run_lim.py) · [Prerequisites](PERFORMANCE.md#launch-a-cpu-only-job)
+- **Linux workload launcher.** Pre-upgrade and current versions share the job lock and cooldown state through `myworkflow-heavy.scope` and `/var/tmp/myworkflow-heavy`. [Launcher](scripts/run-lim) · [Regression tests](tests/test_run_lim.py) · [Prerequisites](rules/PERFORMANCE.md#launch-a-cpu-only-job)
 - **README banners.** [Dark theme](docs/assets/banner-dark.svg) · [Light theme](docs/assets/banner-light.svg)
 
 ---
@@ -324,7 +324,7 @@ Start with [SYSTEM.md](SYSTEM.md) and follow its conditions to the relevant file
   )
   ```
 
-- **When to edit the user-level entry.** Update the managed block when you change the checkout path, import style, or block template. Replace the contents between `<!-- themis:start -->` and `<!-- themis:end -->`.
+- **When to edit the user-level entry.** Update the managed block when you change the checkout path, import style, or block template. Replace the contents between `<!-- themis:start -->` and `<!-- themis:end -->`. Setups pointing to root `SYSTEM.md` do not need entry changes for the `rules/` directory layout update—run `git pull --ff-only`, and update any direct references from `<FILE>.md` to `rules/<FILE>.md` (with `Design.md` -> `rules/DESIGN.md` and `T3CodeAgent.md` -> `rules/T3CODEAGENT.md`).
 
 <details>
 <summary>Migrate copied rules, duplicate imports, or an old checkout</summary>
@@ -342,7 +342,7 @@ Start with [SYSTEM.md](SYSTEM.md) and follow its conditions to the relevant file
 
 ## Version control
 
-Use `git remote -v` and `git remote show <remote>` to confirm the repository and default branch for your checkout. [Git and GitHub delivery](GIT.md)
+Use `git remote -v` and `git remote show <remote>` to confirm the repository and default branch for your checkout. [Git and GitHub delivery](rules/GIT.md)
 
 > [!IMPORTANT]
 > The [Git allowlist](.gitignore) excludes new paths by default, including local authorization, credentials, session data, and caches. Add new public files to the allowlist and review the staged diff before committing.
@@ -357,10 +357,10 @@ Install tools as needed. The links in the last column point to Themis guidance w
 
 | Tool | What it adds | Themis guidance |
 | --- | --- | --- |
-| [RTK](https://github.com/rtk-ai/rtk) | Filters development command output to reduce context use. | [RTK](TOOLS.md#rtk) |
-| [codebase-memory-mcp](https://github.com/DeusData/codebase-memory-mcp) | Stores a queryable local graph of code, documentation, and infrastructure. | [Structural code exploration](TOOLS.md#structural-code-exploration-and-graphify) |
-| [Graphify](https://github.com/Graphify-Labs/graphify) | Builds queryable graphs from code, documents, schemas, and configuration. | [Graphify](TOOLS.md#structural-code-exploration-and-graphify) |
-| [Hindsight](https://github.com/vectorize-io/hindsight) | Memory from prior tasks that agents can retrieve in later sessions. | [Shared Hindsight standard](TOOLS.md#shared-hindsight-standard) |
+| [RTK](https://github.com/rtk-ai/rtk) | Filters development command output to reduce context use. | [RTK](rules/TOOLS.md#rtk) |
+| [codebase-memory-mcp](https://github.com/DeusData/codebase-memory-mcp) | Stores a queryable local graph of code, documentation, and infrastructure. | [Structural code exploration](rules/TOOLS.md#structural-code-exploration-and-graphify) |
+| [Graphify](https://github.com/Graphify-Labs/graphify) | Builds queryable graphs from code, documents, schemas, and configuration. | [Graphify](rules/TOOLS.md#structural-code-exploration-and-graphify) |
+| [Hindsight](https://github.com/vectorize-io/hindsight) | Memory from prior tasks that agents can retrieve in later sessions. | [Shared Hindsight standard](rules/TOOLS.md#shared-hindsight-standard) |
 | [T3 Code](https://github.com/pingdotgg/t3code) | Remote access to coding agents from a computer or phone. | — |
 | [context-mode](https://github.com/mksglu/context-mode) | Keeps large tool outputs available for retrieval on demand. | — |
 | [Caveman](https://github.com/JuliusBrussee/caveman) | Concise agent responses and compressed tool output. | — |
@@ -373,6 +373,6 @@ Install tools as needed. The links in the last column point to Themis guidance w
 
 ## Contributing
 
-Contributions to the shared rules, setup documentation, and Linux workload launcher are welcome. Keep the diff focused, check the affected links and behavior, and include the human signer’s `Signed-off-by` trailer. [Contribution guide](CONTRIBUTING.md) · [Commit message requirements](GIT.md#commit-message-requirements)
+Contributions to the shared rules, setup documentation, and Linux workload launcher are welcome. Keep the diff focused, check the affected links and behavior, and include the human signer’s `Signed-off-by` trailer. [Contribution guide](CONTRIBUTING.md) · [Commit message requirements](rules/GIT.md#commit-message-requirements)
 
 Themis is available under the [MIT License](LICENSE).

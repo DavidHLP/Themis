@@ -12,7 +12,7 @@ Apply these rules on the user's workstation and any other machine they are using
 
 ## Launch a CPU-only job
 
-From the workload's working directory, invoke `scripts/run-lim` in the same checkout as this file. For example, from a project using Make, run the following command with your actual checkout path.
+From the workload's working directory, invoke `scripts/run-lim` in the checkout containing `SYSTEM.md`. For example, from a project using Make, run the following command with your actual checkout path.
 
 ```sh
 "$THEMIS_ROOT/scripts/run-lim" --single-worker -- make -j1

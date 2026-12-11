@@ -1,6 +1,6 @@
 # Model behavior specification
 
-Read `SYSTEM.md` first if it is not already loaded. Follow `SYSTEM.md` for scope and authorization, `WORK.md` for continuation, and `CODING.md` for runnable verification.
+Read `SYSTEM.md` first if it is not already loaded. Follow `SYSTEM.md` for scope and authorization, `rules/WORK.md` for continuation, and `rules/CODING.md` for runnable verification.
 
 ## Resolve a blocker from evidence
 
