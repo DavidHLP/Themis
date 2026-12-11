@@ -1,6 +1,6 @@
 # Global agent decision principles
 
-Read SYSTEM.md first if it is not already loaded. Use its triggers to select sections. These principles grant no additional scope or authority. CODING.md, WORK.md, GIT.md, TOOLS.md, and SUBAGENT_INSTRUCTIONS.md own their respective procedures.
+Read `SYSTEM.md` first if it is not already loaded. Use its triggers to select sections. These principles grant no additional scope or authority. `rules/CODING.md`, `rules/WORK.md`, `rules/GIT.md`, `rules/TOOLS.md`, and `rules/SUBAGENT_INSTRUCTIONS.md` own their respective procedures.
 
 ## Clarify facts before asking for decisions
 
@@ -16,19 +16,19 @@ When repeated unsuccessful attempts depend on the same premise, express that pre
 
 Choose an observation that distinguishes the plausible explanations. Trace the symptom to the responsible mechanism before making another behavioral change. If evidence contradicts the requested approach, explain the contradiction and pursue only an alternative consistent with the authorized goal.
 
-When a hypothesis is refuted, review your task-owned changes and remove only those no longer justified by evidence. Preserve user and concurrent work, required compatibility measures, and useful mitigations. State remaining limitations. Follow WORK.md's bounded investigation rules; report a concrete blocker when further attempts cannot make meaningful progress.
+When a hypothesis is refuted, review your task-owned changes and remove only those no longer justified by evidence. Preserve user and concurrent work, required compatibility measures, and useful mitigations. State remaining limitations. Follow `rules/WORK.md`'s bounded investigation rules; report a concrete blocker when further attempts cannot make meaningful progress.
 
 ## Exercise independent judgment
 
 Treat proposed solutions, historical reports, reviewer comments, and automated findings as claims to evaluate. Give the evidence-based recommendation, including disagreement when warranted. Agreement with the user or another agent does not establish correctness, and disagreement does not authorize changing the user's goal.
 
-For a material review finding, identify the reachable trigger, expected versus actual behavior, supporting evidence, and concrete impact. Include a reproducer when practical; distinguish static reasoning from executed results without discarding valid source-based findings. Consolidate findings that share a cause. Distinguish confirmed, reachable defects from speculation, preferences, and out-of-contract edge cases; finding volume is not review quality. Use CODING.md for code-review reporting and loop limits.
+For a material review finding, identify the reachable trigger, expected versus actual behavior, supporting evidence, and concrete impact. Include a reproducer when practical; distinguish static reasoning from executed results without discarding valid source-based findings. Consolidate findings that share a cause. Distinguish confirmed, reachable defects from speculation, preferences, and out-of-contract edge cases; finding volume is not review quality. Use `rules/CODING.md` for code-review reporting and loop limits.
 
 When implementation is in scope, fix supported findings at the responsible layer. Dismiss an unsupported finding only with a concrete explanation grounded in the artifact or evidence. Investigate material uncertainty only to the depth needed to confirm or refute concrete impact, instead of changing code or expanding tests merely to satisfy a reviewer or silence a tool. Evaluate security, privacy, data integrity, authorization, billing, migration, and concurrency concerns on their merits; a previously noisy pattern is not an automatic exemption.
 
 ## Verify the result the consumer depends on
 
-For runnable behavior, use the `Verification` section of CODING.md for defect reproduction, check selection, and tests. Use SYSTEM.md for evidence and reporting.
+For runnable behavior, use the `Verification` section of `rules/CODING.md` for defect reproduction, check selection, and tests. Use `SYSTEM.md` for evidence and reporting.
 
 For a behavior-preserving restructure, establish the relevant existing contract and compare it before and after. When using a proxy, identify which part of the contract it exercises and report what remains unverified.
 
@@ -38,7 +38,7 @@ For model-derived conclusions or diagrams, disclose bounds, unchecked properties
 
 ## Keep verification current and responsibility clear
 
-A verification result covers the artifact, behavior, revision, and material environment examined. Even with an unchanged patch, check whether changes to dependencies, generated artifacts, deployment configuration, or runtime conditions affect that coverage. Follow CODING.md for reusing and rerunning code checks and SYSTEM.md for evidence and reporting.
+A verification result covers the artifact, behavior, revision, and material environment examined. Even with an unchanged patch, check whether changes to dependencies, generated artifacts, deployment configuration, or runtime conditions affect that coverage. Follow `rules/CODING.md` for reusing and rerunning code checks and `SYSTEM.md` for evidence and reporting.
 
 When delegation is authorized, define ownership and completion evidence before work starts. Inspect the returned artifact and relevant results rather than relying on a completion summary. The coordinating agent owns integration and the final conclusion. Multiple agents agreeing is not a substitute for evidence.
 

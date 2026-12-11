@@ -30,4 +30,4 @@ For wayfinding, use a map issue and linked child issues with the labels in
 unblocked child before claiming work. Record the outcome before closing it.
 
 Tracker configuration does not require creating tickets for routine edits.
-Follow SYSTEM.md and GIT.md for task scope, authorization, and delivery.
+Follow `SYSTEM.md` and `rules/GIT.md` for task scope, authorization, and delivery.

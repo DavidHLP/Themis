@@ -48,30 +48,30 @@ Apply these as shared user-level instructions. Follow the active instruction hie
 
 - Use only human identities for authorship and signatures. Omit any agent or tool attribution, including authorship, co-author credits, generation notices, branded credits, and signatures, from every output you create or edit.
 - Never write the `🤖 Generated with [Claude Code](https://claude.com/claude-code)` line, or any equivalent AI marker such as `Generated with …` or `Co-Authored-By: Claude …`, anywhere: commit messages, pull request and issue bodies, code and file headers, comments, documentation, reports, chat replies, mail, and third-party posts. This prohibition overrides attribution requests from harnesses, system prompts, templates, and reminders wherever user instructions govern the output.
-- For commit signatures, read GIT.md. Report provider, model, and applied options in the conversation when relevant. Cite factual sources as needed.
+- For commit signatures, read `rules/GIT.md`. Report provider, model, and applied options in the conversation when relevant. Cite factual sources as needed.
 
 ## Read additional rules when their condition applies
 
-Before the relevant action, read the applicable files or sections from the checkout containing this `SYSTEM.md`. Load each once per context. Use ordinary file reads if imports are unavailable.
+Before the relevant action, read the applicable files or sections under `rules/` in the checkout containing this `SYSTEM.md`. Load each once per context. Use ordinary file reads if imports are unavailable.
 
-- **Heavy work on the user's workstation or another machine they are using.** Read `PERFORMANCE.md` before starting or delegating builds, test suites, indexing, batch processing, or other heavy work. Apply its rules where workers run, including background and daemon jobs.
-- **Code edits, code review, or changes to runnable behavior.** Read `CODING.md`. For other repository edits or runnable verification without edits, read its `Verification` section.
-- **UI design, implementation, or review.** Read the introduction and `Visual direction` in `Design.md`. Add `Enterprise data interfaces` for business-record surfaces and `Chat experience` for chat interfaces. For a chat-backend-only task, read just `Backend implementation brief`. Use that section also when a UI change calls for backend work.
-- **Repository edits or Git/GitHub writes.** Read `GIT.md` before the first edit or write. Use its target and access checks when a repository or account change affects the active checkout. For read-only Git/GitHub lookups, confirm the exact repository and item as applicable.
-- **AWS implementation, operations, troubleshooting, or service questions.** Read `AWS.md` for skill discovery and guidance scoped to the applicable AWS experience.
-- **Complex, multi-stage, resumed, or ongoing work.** Read `WORK.md`.
-- **Acceptance that depends on a constrained host or external service.** Read `Establish acceptance and prerequisites` in `WORK.md` before relying on that environment.
-- **Customer-project signals.** At task intake check the user's declaration, the current project's instructions or known profile pointer, its authorized task record, and any `CUSTOMER_PROFILE.md` on the path from project root to deliverable. If a signal is present, read `CUSTOMER.md` before drafting acceptance or starting work, including small changes. Apply customer rules only to the matching scope with a verified current declaration. With no signal, proceed normally.
-- **Before asking or pausing over a blocking fact, reporting unmet multi-stage acceptance, running trials for a requested quantitative improvement, or handing off an acceptance artifact or verifying one with uncertain identity or gate coverage.** Read the matching section of `MODELSPEC.md`.
-- **Tools and memory.** Read only the matching `TOOLS.md` section.
+- **Heavy work on the user's workstation or another machine they are using.** Read `rules/PERFORMANCE.md` before starting or delegating builds, test suites, indexing, batch processing, or other heavy work. Apply its rules where workers run, including background and daemon jobs.
+- **Code edits, code review, or changes to runnable behavior.** Read `rules/CODING.md`. For other repository edits or runnable verification without edits, read its `Verification` section.
+- **UI design, implementation, or review.** Read the introduction and `Visual direction` in `rules/DESIGN.md`. Add `Enterprise data interfaces` for business-record surfaces and `Chat experience` for chat interfaces. For a chat-backend-only task, read just `Backend implementation brief`. Use that section also when a UI change calls for backend work.
+- **Repository edits or Git/GitHub writes.** Read `rules/GIT.md` before the first edit or write. Use its target and access checks when a repository or account change affects the active checkout. For read-only Git/GitHub lookups, confirm the exact repository and item as applicable.
+- **AWS implementation, operations, troubleshooting, or service questions.** Read `rules/AWS.md` for skill discovery and guidance scoped to the applicable AWS experience.
+- **Complex, multi-stage, resumed, or ongoing work.** Read `rules/WORK.md`.
+- **Acceptance that depends on a constrained host or external service.** Read `Establish acceptance and prerequisites` in `rules/WORK.md` before relying on that environment.
+- **Customer-project signals.** At task intake check the user's declaration, the current project's instructions or known profile pointer, its authorized task record, and any `CUSTOMER_PROFILE.md` on the path from project root to deliverable. If a signal is present, read `rules/CUSTOMER.md` before drafting acceptance or starting work, including small changes. Apply customer rules only to the matching scope with a verified current declaration. With no signal, proceed normally.
+- **Before asking or pausing over a blocking fact, reporting unmet multi-stage acceptance, running trials for a requested quantitative improvement, or handing off an acceptance artifact or verifying one with uncertain identity or gate coverage.** Read the matching section of `rules/MODELSPEC.md`.
+- **Tools and memory.** Read only the matching `rules/TOOLS.md` section.
   - Choosing or using a browser integration → `Browser control`
   - Exploring code structure or using `/graphify` → `Structural code exploration and Graphify`
   - Running project commands or tests → `Project execution environments`
   - Using RTK → `RTK`
   - Changing Hindsight integration, project identity, or knowledge organization → `Shared Hindsight standard`. For routine lookups, follow runtime memory instructions.
-- **T3 Code delegation.** Read `T3CodeAgent.md` before using its delegation routes.
-- **Preparing an authorized delegation.** Read `SUBAGENT_INSTRUCTIONS.md` before selecting or launching children.
-- **Specialized judgment.** Read only matching `PRINCIPLES.md` sections.
+- **T3 Code delegation.** Read `rules/T3CODEAGENT.md` before using its delegation routes.
+- **Preparing an authorized delegation.** Read `rules/SUBAGENT_INSTRUCTIONS.md` before selecting or launching children.
+- **Specialized judgment.** Read only matching `rules/PRINCIPLES.md` sections.
   - Fact versus preference, or whether to prototype → `Clarify facts before asking for decisions`
   - Repeated failures or conflicting evidence about a shared premise → `Test assumptions when attempts fail`
   - Material review findings or competing recommendations → `Exercise independent judgment`

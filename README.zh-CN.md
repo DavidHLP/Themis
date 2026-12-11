@@ -109,7 +109,7 @@ git clone https://github.com/DavidHLP/Themis.git "%USERPROFILE%\.themis"
 | **Claude Code** | 通常为 `~/.claude/CLAUDE.md`（Windows 为 `%USERPROFILE%\.claude\CLAUDE.md`） |
 | **Antigravity / Gemini CLI** | 按当前版本与 profile 实际加载的用户级规则或 `GEMINI.md` 入口定位 |
 | **dsh** | 按已安装版本的文档定位用户级入口 |
-| **T3 Code** | 按其启用的底层 provider 对应的用户级入口配置；委派时参考 [T3CodeAgent.md](T3CodeAgent.md) |
+| **T3 Code** | 按其启用的底层 provider 对应的用户级入口配置；委派时参考 [rules/T3CODEAGENT.md](rules/T3CODEAGENT.md) |
 | **JetBrains Air、Cindy 等前端** | 使用各自 profile 实际加载的用户级入口 |
 
 > [!WARNING]
@@ -130,11 +130,11 @@ Read `~/.themis/SYSTEM.md` in full before task actions unless it is already in c
 
 **接入要点**
 
-- **不把专项文件写进入口**：[SYSTEM.md](SYSTEM.md) 仅在触发条件成立时才读 `PERFORMANCE.md`、`CODING.md`、`GIT.md` 等，避免每个会话都承担全量上下文成本。
+- **不把专项文件写进入口**：[SYSTEM.md](SYSTEM.md) 仅在触发条件成立时才读 `rules/PERFORMANCE.md`、`rules/CODING.md`、`rules/GIT.md` 等，避免每个会话都承担全量上下文成本。
 - **不覆盖既有规则**：受管块用于在模板或路径变化时只替换 `start` 与 `end` 之间的内容；入口中原有的工具类规则放在受管块之外，按宿主自身加载顺序排列。
 - **个人偏好放在块外**：把默认语言和本机工作习惯写在受管块之外；客户端启动默认值与可用的硬性推理限制由宿主配置，按 [模型与委派规则](SYSTEM.md#model-use-and-delegation) 设置。
 - **区分规则入口与任务目录**：项目级入口只放项目自身规则。其他项目的任务从其项目目录启动，临时任务使用客户端的临时工作区。
-- **不建议拆分单文件复用**：专项规则通常依赖 [SYSTEM.md](SYSTEM.md)（例如 [GIT.md](GIT.md) 要求先加载 `SYSTEM.md` 并受其授权与范围规则约束）。仅截取部分文件时需一并保留依赖并自行维护引用关系。
+- **不建议拆分单文件复用**：专项规则通常依赖 [SYSTEM.md](SYSTEM.md)（例如 [rules/GIT.md](rules/GIT.md) 要求先加载 `SYSTEM.md` 并受其授权与范围规则约束）。仅截取部分文件时需一并保留依赖并自行维护引用关系。
 
 <a name="4-接入验证"></a>
 
@@ -148,7 +148,7 @@ Read `~/.themis/SYSTEM.md` in full before task actions unless it is already in c
    ```text
    请仅做只读检查并报告：
    1. 当前生效的共享规则根目录路径；
-   2. 你能否从该目录读取一个专项文件（例如 GIT.md）；
+   2. 你能否从该目录读取一个专项文件（例如 rules/GIT.md）；
    3. 当前识别到的常驻授权状态。
    ```
 
@@ -229,10 +229,10 @@ flowchart TB
     Core["SYSTEM.md<br/>核心入口（每会话单次加载）"]
     Auth["AUTHORIZATION.local.md<br/>本机常驻授权（Git 忽略 · 默认关闭）"]
 
-    subgraph OnDemand["按条件按需读取的专项规范"]
+    subgraph OnDemand["按条件按需读取的专项规范（rules/）"]
         direction LR
-        Eng["工程、界面与 AWS<br/>CODING · GIT<br/>PERFORMANCE · Design · AWS"]
-        Collab["协作与委派<br/>WORK · SUBAGENT · T3CodeAgent<br/>CONTEXTBRIDGE 由 SUBAGENT 引入"]
+        Eng["工程、界面与 AWS<br/>CODING · GIT<br/>PERFORMANCE · DESIGN · AWS"]
+        Collab["协作与委派<br/>WORK · SUBAGENT · T3CODEAGENT<br/>CONTEXTBRIDGE 由 SUBAGENT 引入"]
         Spec["判断与工具<br/>PRINCIPLES · MODELSPEC<br/>CUSTOMER · TOOLS"]
     end
 
@@ -259,35 +259,35 @@ flowchart TB
 
 | 文件 | 触发方式 | 职责 |
 | --- | --- | --- |
-| [CODING.md](CODING.md) | `SYSTEM.md` 按条件加载 | 编码、实跑验证、代码审查与评分 |
-| [GIT.md](GIT.md) | `SYSTEM.md` 按条件加载 | Git/GitHub 交付、`Signed-off-by`、PR 与合并门禁 |
-| [PERFORMANCE.md](PERFORMANCE.md) | `SYSTEM.md` 按条件加载 | 重型任务的资源预算、热保护及退出条件 |
-| [Design.md](Design.md) | `SYSTEM.md` 按条件加载 | 前端视觉、企业数据界面、聊天交互与聊天后端实施简报 |
+| [rules/CODING.md](rules/CODING.md) | `SYSTEM.md` 按条件加载 | 编码、实跑验证、代码审查与评分 |
+| [rules/GIT.md](rules/GIT.md) | `SYSTEM.md` 按条件加载 | Git/GitHub 交付、`Signed-off-by`、PR 与合并门禁 |
+| [rules/PERFORMANCE.md](rules/PERFORMANCE.md) | `SYSTEM.md` 按条件加载 | 重型任务的资源预算、热保护及退出条件 |
+| [rules/DESIGN.md](rules/DESIGN.md) | `SYSTEM.md` 按条件加载 | 前端视觉、企业数据界面、聊天交互与聊天后端实施简报 |
 
 ### 持续任务、协作与委派
 
 | 文件 | 触发方式 | 职责 |
 | --- | --- | --- |
-| [WORK.md](WORK.md) | `SYSTEM.md` 按条件加载 | 复杂与持续任务的验收、恢复、反馈、等待与阻塞 |
-| [SUBAGENT_INSTRUCTIONS.md](SUBAGENT_INSTRUCTIONS.md) | `SYSTEM.md` 按条件加载 | 子 agent 模型与参数选择、成本、路由、任务简报、执行校验 |
-| [T3CodeAgent.md](T3CodeAgent.md) | `SYSTEM.md` 按条件加载 | T3 Code 委派接口、任务交接与验收职责 |
-| [CONTEXTBRIDGE.md](CONTEXTBRIDGE.md) | [SUBAGENT_INSTRUCTIONS.md](SUBAGENT_INSTRUCTIONS.md) 按需引入 | 多位参与者共享任务决策、提问与答复 |
+| [rules/WORK.md](rules/WORK.md) | `SYSTEM.md` 按条件加载 | 复杂与持续任务的验收、恢复、反馈、等待与阻塞 |
+| [rules/SUBAGENT_INSTRUCTIONS.md](rules/SUBAGENT_INSTRUCTIONS.md) | `SYSTEM.md` 按条件加载 | 子 agent 模型与参数选择、成本、路由、任务简报、执行校验 |
+| [rules/T3CODEAGENT.md](rules/T3CODEAGENT.md) | `SYSTEM.md` 按条件加载 | T3 Code 委派接口、任务交接与验收职责 |
+| [rules/CONTEXTBRIDGE.md](rules/CONTEXTBRIDGE.md) | [rules/SUBAGENT_INSTRUCTIONS.md](rules/SUBAGENT_INSTRUCTIONS.md) 按需引入 | 多位参与者共享任务决策、提问与答复 |
 
 ### 判断、工具与专项场景
 
 | 文件 | 触发方式 | 职责 |
 | --- | --- | --- |
-| [PRINCIPLES.md](PRINCIPLES.md) | `SYSTEM.md` 按条件加载 | 专项判断原则 |
-| [MODELSPEC.md](MODELSPEC.md) | `SYSTEM.md` 按条件加载 | 阻塞事实查证、验收缺口汇报、主指标选优、交接产物核验 |
-| [CUSTOMER.md](CUSTOMER.md) | `SYSTEM.md` 按条件加载 | 客户项目的画像查找、维护与任务验收 |
-| [TOOLS.md](TOOLS.md) | `SYSTEM.md` 按条件加载 | 浏览器控制、codebase-memory、Graphify、执行环境、RTK、Hindsight |
-| [AWS.md](AWS.md) | `SYSTEM.md` 在 AWS 任务中按条件加载 | AWS 技能检索，以及仅适用于 AWS 新体验的区域、服务限制与帮助等级 |
+| [rules/PRINCIPLES.md](rules/PRINCIPLES.md) | `SYSTEM.md` 按条件加载 | 专项判断原则 |
+| [rules/MODELSPEC.md](rules/MODELSPEC.md) | `SYSTEM.md` 按条件加载 | 阻塞事实查证、验收缺口汇报、主指标选优、交接产物核验 |
+| [rules/CUSTOMER.md](rules/CUSTOMER.md) | `SYSTEM.md` 按条件加载 | 客户项目的画像查找、维护与任务验收 |
+| [rules/TOOLS.md](rules/TOOLS.md) | `SYSTEM.md` 按条件加载 | 浏览器控制、codebase-memory、Graphify、执行环境、RTK、Hindsight |
+| [rules/AWS.md](rules/AWS.md) | `SYSTEM.md` 在 AWS 任务中按条件加载 | AWS 技能检索，以及仅适用于 AWS 新体验的区域、服务限制与帮助等级 |
 
 ### 仓库内其余受跟踪文件
 
 - **仓库级协作与项目说明**：[AGENTS.md](AGENTS.md) 及 `docs/agents/`（[domain.md](docs/agents/domain.md)、[issue-tracker.md](docs/agents/issue-tracker.md)、[triage-labels.md](docs/agents/triage-labels.md)）。
 - **贡献指南**：[CONTRIBUTING.md](CONTRIBUTING.md) 说明变更范围、验证、提交签署和 PR 审查要求。
-- **受控重型任务启动器与回归测试**：[scripts/run-lim](scripts/run-lim) 与 [tests/test_run_lim.py](tests/test_run_lim.py)。启动器仅支持 Linux，沿用 `myworkflow-heavy.scope` 和 `/var/tmp/myworkflow-heavy`，供升级前后的版本共享任务锁和热冷却状态。运行前提与资源约束见 [PERFORMANCE.md](PERFORMANCE.md#launch-a-cpu-only-job)。
+- **受控重型任务启动器与回归测试**：[scripts/run-lim](scripts/run-lim) 与 [tests/test_run_lim.py](tests/test_run_lim.py)。启动器仅支持 Linux，沿用 `myworkflow-heavy.scope` 和 `/var/tmp/myworkflow-heavy`，供升级前后的版本共享任务锁和热冷却状态。运行前提与资源约束见 [rules/PERFORMANCE.md](rules/PERFORMANCE.md#launch-a-cpu-only-job)。
 - **文档视觉资源**：`docs/assets/`（[banner-dark.svg](docs/assets/banner-dark.svg)、[banner-light.svg](docs/assets/banner-light.svg)）提供深浅双主题 README 横幅。
 
 ---
@@ -312,7 +312,7 @@ flowchart TB
   )
   ```
 
-- **需要同步入口的情况**：仅当更换检出目录、切换文字指针/原生导入方式、或更新受管块模板时，手动替换各客户端入口中 `<!-- themis:start -->` 与 `<!-- themis:end -->` 之间的内容（历史入口若使用旧标记名如 `myworkflow`，可按原标记替换或一并切换为 `themis`）。
+- **需要同步入口的情况**：仅当更换检出目录、切换文字指针/原生导入方式、或更新受管块模板时，手动替换各客户端入口中 `<!-- themis:start -->` 与 `<!-- themis:end -->` 之间的内容（历史入口若使用旧标记名如 `myworkflow`，可按原标记替换或一并切换为 `themis`）。本次将专项规则收拢到 `rules/` 后，指向根目录 `SYSTEM.md` 的用户级入口无需修改，直接 `git pull --ff-only` 即可；若业务文档或自定义引用直接链接旧路径，请从 `<FILE>.md` 迁移至 `rules/<FILE>.md`（其中 `Design.md` -> `rules/DESIGN.md`、`T3CodeAgent.md` -> `rules/T3CODEAGENT.md`）。
 
 <details>
 <summary>从旧版入口 / 重复导入迁移（4 步指南）</summary>
@@ -330,7 +330,7 @@ flowchart TB
 
 ## 版本管理
 
-本目录由 Git 独立管理。远端、可见性和默认分支以当前检出的实际配置为准，可用 `git remote -v` 和 `git remote show <远端名>` 核对；后续变更按 [GIT.md](GIT.md) 交付。
+本目录由 Git 独立管理。远端、可见性和默认分支以当前检出的实际配置为准，可用 `git remote -v` 和 `git remote show <远端名>` 核对；后续变更按 [rules/GIT.md](rules/GIT.md) 交付。
 
 > [!IMPORTANT]
 > **[.gitignore](.gitignore) 采用默认全屏蔽、白名单放行（inverse selection）策略**：仅明确列出的受跟踪路径会进入 Git，本机授权记录 `AUTHORIZATION.local.md`、凭据、会话记录与本地缓存默认均被排除。新增需纳入版本管理的文件时，须显式加入 `.gitignore` 白名单；提交前仍需检查实际改动内容。
@@ -339,14 +339,14 @@ flowchart TB
 
 ## 外部工具推荐
 
-以下工具均为按需选装，本仓库不依赖其中任何一个。标有 [TOOLS.md](TOOLS.md) 链接的工具在本仓库中有配套使用规范，其余仅作互补参考。
+以下工具均为按需选装，本仓库不依赖其中任何一个。标有 [rules/TOOLS.md](rules/TOOLS.md) 链接的工具在本仓库中有配套使用规范，其余仅作互补参考。
 
 | 工具 | 定位与用途 | 配套规范 |
 | --- | --- | --- |
-| [RTK](https://github.com/rtk-ai/rtk) | 过滤常见开发命令的输出，减少 agent 读取输出时消耗的 token。 | [TOOLS.md#rtk](TOOLS.md#rtk) |
-| [codebase-memory-mcp](https://github.com/DeusData/codebase-memory-mcp) | 在本地持久化代码、文档和基础设施的关系图，支持通过 MCP 查询和按变更选择测试。 | [TOOLS.md](TOOLS.md#structural-code-exploration-and-graphify) |
-| [Graphify](https://github.com/Graphify-Labs/graphify) | 将代码、文档、SQL 模式、配置和 PDF 整理成可查询的知识图谱。 | [TOOLS.md](TOOLS.md#structural-code-exploration-and-graphify) |
-| [Hindsight](https://github.com/vectorize-io/hindsight) | 让 agent 从过往任务中积累经验，供后续任务复用。 | [TOOLS.md](TOOLS.md#shared-hindsight-standard) |
+| [RTK](https://github.com/rtk-ai/rtk) | 过滤常见开发命令的输出，减少 agent 读取输出时消耗的 token。 | [rules/TOOLS.md#rtk](rules/TOOLS.md#rtk) |
+| [codebase-memory-mcp](https://github.com/DeusData/codebase-memory-mcp) | 在本地持久化代码、文档和基础设施的关系图，支持通过 MCP 查询和按变更选择测试。 | [rules/TOOLS.md](rules/TOOLS.md#structural-code-exploration-and-graphify) |
+| [Graphify](https://github.com/Graphify-Labs/graphify) | 将代码、文档、SQL 模式、配置和 PDF 整理成可查询的知识图谱。 | [rules/TOOLS.md](rules/TOOLS.md#structural-code-exploration-and-graphify) |
+| [Hindsight](https://github.com/vectorize-io/hindsight) | 让 agent 从过往任务中积累经验，供后续任务复用。 | [rules/TOOLS.md](rules/TOOLS.md#shared-hindsight-standard) |
 | [T3 Code](https://github.com/pingdotgg/t3code) | 从任意电脑或手机远程访问和控制 Codex、Claude Code 等编码 agent。 | 互补参考 |
 | [context-mode](https://github.com/mksglu/context-mode) | 将大量工具输出保留在本地，供 agent 按需检索，节省上下文空间。 | 互补参考 |
 | [Caveman](https://github.com/JuliusBrussee/caveman) | 缩短 agent 的回复并压缩工具输出，原始输出可恢复。 | 互补参考 |
@@ -357,6 +357,6 @@ flowchart TB
 
 ## 参与贡献
 
-欢迎改进共享规则、接入文档与 Linux 受控任务启动器。提交变更前请先阅读 [CONTRIBUTING.md](CONTRIBUTING.md) 与 [GIT.md](GIT.md)，确保范围聚焦、链接有效且包含人类签署者的 `Signed-off-by`。
+欢迎改进共享规则、接入文档与 Linux 受控任务启动器。提交变更前请先阅读 [CONTRIBUTING.md](CONTRIBUTING.md) 与 [rules/GIT.md](rules/GIT.md)，确保范围聚焦、链接有效且包含人类签署者的 `Signed-off-by`。
 
 Themis 采用 [MIT 许可证](LICENSE)。

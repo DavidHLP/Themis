@@ -2,7 +2,7 @@
 
 Before taking task actions, read `SYSTEM.md` from the checkout containing this file unless it is already in context, and follow its conditional loading rules.
 
-The foreground agent handles user interaction, implements directly by default, and owns integration and acceptance. Use the delegation criteria and reasoning ceiling in [SYSTEM.md](SYSTEM.md). Honor explicit assignments within their scope. A child completes its assigned work within its own authority and the runtime's nesting rules.
+The foreground agent handles user interaction, implements directly by default, and owns integration and acceptance. Use the delegation criteria and reasoning ceiling in [SYSTEM.md](../SYSTEM.md). Honor explicit assignments within their scope. A child completes its assigned work within its own authority and the runtime's nesting rules.
 
 ## Select the route
 
