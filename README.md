@@ -48,7 +48,7 @@ On Linux or macOS with Git and Python 3.9+, run the following from that checkout
 python3 scripts/check-grants
 ```
 
-On other platforms or without the checker, verify the record is a regular file you own, free of symlinks and reparse points, with no write access for others. Confirm `git check-ignore --no-index -- AUTHORIZATION.local.md` succeeds and `git ls-files -- ":(icase)AUTHORIZATION.local.md"` succeeds with no matches in that checkout. Only exact identifier lines count. Any uncertainty disables standing grants. Remove the line or file to revoke and verify in a new session.
+On other platforms or without the checker, verify the record is a regular file you own, free of symlinks and reparse points, with no write access for others. Run all Git checks from the trusted checkout root in a clean process with all `GIT_*` variables unset, including repository, index and pathspec overrides. Require `git rev-parse --show-prefix` to succeed with an empty prefix. Confirm `git check-ignore --no-index -- AUTHORIZATION.local.md` succeeds and `git ls-files -- ":(icase)AUTHORIZATION.local.md"` succeeds with no matches. Only exact identifier lines count. Any uncertainty disables standing grants. Remove the line or file to revoke and verify in a new session.
 
 ## Updates and migration
 

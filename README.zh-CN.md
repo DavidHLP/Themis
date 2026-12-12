@@ -48,7 +48,7 @@ Read `~/.themis/SYSTEM.md` once before acting. Follow its conditional links with
 python3 scripts/check-grants
 ```
 
-其他平台或无法使用检查器时，确认记录是本人所有的普通文件，不含符号链接或重解析点，其他用户不可写。在该检出中确认 `git check-ignore --no-index -- AUTHORIZATION.local.md` 成功，且 `git ls-files -- ":(icase)AUTHORIZATION.local.md"` 成功并无匹配。只识别整行匹配的标识。无法核实时不启用常驻授权。删除对应行或文件即可撤销，再用新会话验证。
+其他平台或无法使用检查器时，确认记录是本人所有的普通文件，不含符号链接或重解析点，其他用户不可写。在可信检出根目录，用已清除所有 `GIT_*` 环境变量（包括仓库、索引和路径规格覆盖项）的干净进程执行全部 Git 检查。要求 `git rev-parse --show-prefix` 成功且前缀为空。确认 `git check-ignore --no-index -- AUTHORIZATION.local.md` 成功，且 `git ls-files -- ":(icase)AUTHORIZATION.local.md"` 成功并无匹配。只识别整行匹配的标识。无法核实时不启用常驻授权。删除对应行或文件即可撤销，再用新会话验证。
 
 ## 更新与迁移
 
