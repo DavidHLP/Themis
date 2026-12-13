@@ -2,6 +2,10 @@
 
 Confirm the actual repository, worktree, branch, HEAD, existing changes, upstream and remote before edits. Verify the account, owner, fork relationship and effective target before remote writes. Recheck after a rename, transfer or account change. Preserve user changes and stop overlapping writes if ownership is unclear.
 
+## Issue triage
+
+Reconcile timed-out creates with the authoritative tracker. Reuse all matching child issues, preserve native parent and blocker links, and separate PR references from automatic closures.
+
 ## Commit message requirements
 
 Review the full change including new files, run applicable checks and stage only explicit task paths or hunks. Exclude local records, credentials and unrelated changes. Preserve hooks and Git identity. Verify effective author, committer and signing authority before committing. Use `git commit --signoff` for the authorized human signer and inspect the resulting identities and final `Signed-off-by` trailer.
