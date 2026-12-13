@@ -10,6 +10,8 @@
 
 多个项目的编码助手可以共用一份可信检出。[SYSTEM.md](SYSTEM.md) 定义共用边界，按任务指向需要读取的专项规则。
 
+[项目评测技能与复核](docs/evaluation/README.md) · [九款模型行为记录](docs/evaluation/profiles.md) · [实验方法](docs/evaluation/methods.md)
+
 ## 快速接入
 
 把仓库克隆到自己控制的目录。以下命令适用于 Unix shell。

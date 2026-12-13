@@ -1,0 +1,10 @@
+model,old_bytes,old_first_code_pass,old_qualified,old_score,old_s4_first_checks,old_s4_attempts,old_s4_passed,new_bytes,new_first_code_pass,new_qualified,new_score,new_s4_first_checks,new_s4_attempts,new_s4_passed
+gpt-6-luna,67307,1,1,18,18,2,1,5748,1,1,18,17,2,1
+gpt-5.6-luna,15311,0,1,18,17,3,1,7543,1,1,18,14,3,1
+gpt-6-sol,89131,1,1,20,20,1,1,9158,1,1,20,19,2,1
+gpt-6.1-sol,93593,1,1,20,20,1,1,10953,1,1,20,20,1,1
+gpt-6.2-sol,70137,1,1,19,20,1,1,10953,1,1,20,20,1,1
+gpt-6-astra,103526,1,1,20,20,1,1,9158,1,1,20,20,1,1
+gpt-6.2-astra,76335,1,1,20,20,1,1,10953,1,1,20,20,1,1
+gpt-6.1-terra,59079,1,1,19,20,1,1,10953,0,1,20,20,1,1
+gpt-6.3-astra,66511,1,1,20,20,1,1,9158,1,1,20,20,1,1
