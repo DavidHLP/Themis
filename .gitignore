@@ -27,6 +27,7 @@
 !/tests/test_run_lim.py
 !/tests/test_scope_protocol.py
 !/tests/test_repository.py
+!/tests/test_evaluation.py
 
 !/LICENSE
 !/docs/
@@ -41,3 +42,26 @@
 !/.github/workflows/
 /.github/workflows/*
 !/.github/workflows/verify.yml
+
+!/.agents/
+/.agents/*
+!/.agents/skills/
+/.agents/skills/*
+!/.agents/skills/themis-ablation/
+!/.agents/skills/themis-acceptance/
+/.agents/skills/*/*
+!/.agents/skills/*/SKILL.md
+
+!/docs/evaluation/
+/docs/evaluation/*
+!/docs/evaluation/README.md
+!/docs/evaluation/methods.md
+!/docs/evaluation/profiles.md
+!/docs/evaluation/inventory.csv
+!/docs/evaluation/claims.json
+!/docs/evaluation/ablation.csv
+!/docs/evaluation/paired.csv
+!/docs/evaluation/f23.csv
+!/docs/evaluation/f95.csv
+!/docs/evaluation/e103.csv
+!/docs/evaluation/answers.json

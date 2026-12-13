@@ -10,6 +10,8 @@
 
 Use one trusted checkout for coding agents across projects. [SYSTEM.md](SYSTEM.md) defines the shared boundaries and links to the rules needed for each task.
 
+[Themis evaluation guide](docs/evaluation/README.md) · [Model behavior and data](docs/evaluation/profiles.md) · [Experiment design](docs/evaluation/methods.md)
+
 ## Quick start
 
 Clone to a directory you control. This example uses a Unix shell.
