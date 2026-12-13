@@ -6,6 +6,14 @@ Confirm the actual repository, worktree, branch, HEAD, existing changes, upstrea
 
 Reconcile timed-out creates with the authoritative tracker. Reuse all matching child issues, preserve native parent and blocker links, and separate PR references from automatic closures.
 
+## AI assistance
+
+When AI helped with both implementation and testing, PRs, issues and commit messages may include the following disclosure.
+
+`AI assistance was used to implement and test this change. <git.username> is responsible for the contribution.`
+
+Replace `<git.username>` with the effective Git `user.name` only after confirming it identifies the responsible person. Otherwise omit the statement. Preserve all human contributor credits. In commits, put the statement before the trailers.
+
 ## Commit message requirements
 
 Review the full change including new files, run applicable checks and stage only explicit task paths or hunks. Exclude local records, credentials and unrelated changes. Preserve hooks and Git identity. Verify effective author, committer and signing authority before committing. Use `git commit --signoff` for the authorized human signer and inspect the resulting identities and final `Signed-off-by` trailer.
