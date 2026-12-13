@@ -1,0 +1,112 @@
+from pathlib import Path
+import ast
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def public_files():
+    files = subprocess.check_output(
+        ["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard"], cwd=ROOT
+    )
+    # Unstaged deletions may already have lost their allowlist entries.
+    return [p for p in os.fsdecode(files).split("\0") if p and os.path.lexists(ROOT / p)]
+
+
+class RepositoryTests(unittest.TestCase):
+    def test_no_shadowed_test_definitions(self):
+        for path in Path(__file__).parent.glob("test_*.py"):
+            tree = ast.parse(path.read_bytes(), filename=str(path))
+            classes = [node for node in tree.body if isinstance(node, ast.ClassDef)]
+            with self.subTest(file=path.name):
+                self.assertEqual(len(classes), len({node.name for node in classes}), "duplicate class")
+            for cls in classes:
+                methods = [node.name for node in cls.body
+                           if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.name.startswith("test")]
+                with self.subTest(file=path.name, cls=cls.name):
+                    self.assertEqual(len(methods), len(set(methods)), "duplicate test method")
+
+    def test_client_entries(self):
+        for name in ("CLAUDE.md", "GEMINI.md"):
+            self.assertEqual((ROOT / name).read_text().strip(), "@./AGENTS.md")
+        self.assertEqual((ROOT / "AGENTS.md").read_text().count("](SYSTEM.md)"), 1)
+        blocks = []
+        for name in ("README.md", "README.zh-CN.md"):
+            text = (ROOT / name).read_text()
+            start, end = "<!-- themis:start -->", "<!-- themis:end -->"
+            self.assertEqual((text.count(start), text.count(end)), (1, 1), name)
+            block, closing, _ = text.partition(start)[2].partition(end)
+            self.assertTrue(closing, name)
+            self.assertEqual(block.count("~/.themis/SYSTEM.md"), 1, name)
+            blocks.append(block)
+        self.assertEqual(*blocks)
+
+    def test_rule_routes(self):
+        rules = {p for p in public_files() if p.startswith("rules/") and p.endswith(".md")}
+        routes = re.findall(r"\]\((rules/[^)#]+\.md)(?:#[^)]*)?\)", (ROOT / "SYSTEM.md").read_text())
+        self.assertCountEqual(routes, rules)
+
+    def test_public_files(self):
+        files = b"".join(os.fsencode(p) + b"\0" for p in public_files())
+        ignored = subprocess.run(["git", "check-ignore", "--no-index", "-z", "--stdin"],
+                                 cwd=ROOT, input=files, stdout=subprocess.PIPE)
+        self.assertEqual(ignored.returncode, 1, ignored.stdout)
+        for name in ("AUTHORIZATION.local.md", ".env", "rules/private.md", "tests/private.py"):
+            subprocess.run(["git", "check-ignore", "--quiet", "--no-index", name], cwd=ROOT, check=True)
+
+
+class GrantTests(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name)
+        subprocess.run(["git", "init", "-q", self.root], check=True)
+        (self.root / "SYSTEM.md").touch()
+        (self.root / "scripts").mkdir()
+        self.checker = self.root / "scripts/check-grants"
+        shutil.copy(ROOT / "scripts/check-grants", self.checker)
+        self.ignore = self.root / ".gitignore"
+        self.ignore.write_text("/AUTHORIZATION.local.md\n")
+        self.record = self.root / "AUTHORIZATION.local.md"
+
+    def check(self, valid=False, output=b""):
+        result = subprocess.run([sys.executable, self.checker], capture_output=True, timeout=5,
+                                env=dict(os.environ, GIT_DIR=str(ROOT / ".git"), GIT_LITERAL_PATHSPECS="1"))
+        self.assertEqual(result.returncode == 0, valid, result.stderr)
+        self.assertEqual(result.stdout, output)
+
+    def test_only_exact_selections_in_the_trusted_checkout(self):
+        self.record.write_bytes(b"ignored\ngithub-v1 \n linear-v1\nnotion-v1\r\nnotion-v1\n")
+        self.record.chmod(0o600)
+        self.check(True, b"notion-v1\n")
+        self.record.write_bytes(b"linear-v1\ngithub-v1")
+        self.check(True, b"github-v1\nlinear-v1\n")
+        self.record.write_bytes(b"unknown\ngithub-v1\r")
+        self.check(True)
+
+    def test_missing_linked_or_writable_records_grant_nothing(self):
+        self.check()
+        self.record.symlink_to(self.ignore)
+        self.check()
+        self.record.unlink()
+        self.record.write_text("github-v1\n")
+        self.record.chmod(0o620)
+        self.check()
+
+    def test_visible_or_indexed_records_grant_nothing(self):
+        self.record.write_text("github-v1\n")
+        self.record.chmod(0o600)
+        self.ignore.write_text("!/AUTHORIZATION.local.md\n!/authorization.local.md\n")
+        self.check()
+        alias = self.root / self.record.name.lower()
+        alias.touch()
+        subprocess.run(["git", "add", "--", alias.name], cwd=self.root, check=True)
+        self.ignore.write_text("/AUTHORIZATION.local.md\n")
+        self.check()

@@ -1,10 +1,3 @@
-# Repository instructions
+Read [SYSTEM.md](SYSTEM.md) once. This repository grants no additional authority.
 
-Read SYSTEM.md first unless already loaded, then follow its conditional
-loading rules. These repository settings grant no additional authorization.
-
-## Agent skills
-
-- Read `docs/agents/issue-tracker.md` when fetching or managing issues or specs.
-- Read `docs/agents/triage-labels.md` when interpreting or applying triage labels.
-- Read `docs/agents/domain.md` when terminology or relevant ADRs govern the work.
+Treat descriptor ownership and message validity as separate parts of the launcher–monitor contract. Read the [protocol tests](tests/test_scope_protocol.py) before editing either side. All failures there are in scope, including pre-existing ones.

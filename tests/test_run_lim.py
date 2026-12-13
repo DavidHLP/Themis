@@ -61,60 +61,17 @@ class CompatibilityTests(unittest.TestCase):
         self.assertIn("--scope", argv)
         self.assertIn("--unit=myworkflow-heavy.scope", argv)
 
-    def test_scope_rejection_is_deferred_and_worker_failure_is_preserved(self):
-        child = [sys.executable, "-B", "-c"]
-        with self.assertRaisesRegex(run_lim.Deferred, "systemd did not start"):
-            run_lim.run_scope([*child, "raise SystemExit(1)"], [])
-        with self.assertRaisesRegex(run_lim.Deferred, "systemd did not start"):
-            run_lim.run_scope([*child, "import os, sys; os.write(int(sys.argv[1]), b'error'); sys.exit(1)"], [])
-        for code in (0, 1, os.EX_TEMPFAIL):
-            with self.subTest(code=code):
-                script = "import os, sys; os.write(int(sys.argv[1]), bytes([0])); sys.exit(int(sys.argv[2]))"
-                self.assertEqual(run_lim.run_scope([*child, script], [str(code)]), code)
-
-    def test_scope_status_pipe_is_separate_from_closed_standard_streams(self):
-        wrapper = """
-import os
-import runpy
-import sys
-
-launcher = runpy.run_path(sys.argv[1])
-os.close(1)
-os.close(2)
-try:
-    code = launcher["run_scope"]([sys.executable, "-B", "-c", sys.argv[2]], [])
-except launcher["Deferred"]:
-    sys.exit(os.EX_TEMPFAIL)
-sys.exit(code)
-"""
-        rejected = """
-import os
-import sys
-
-try:
-    os.write(2, b"systemd did not start the scope")
-except OSError:
-    pass
-sys.exit(1)
-"""
-        started = """
-import os
-import sys
-
-status_fd = int(sys.argv[1])
-assert status_fd > 2
-os.write(status_fd, b"\\0")
-sys.exit(7)
-"""
-        for child, expected in ((rejected, os.EX_TEMPFAIL), (started, 7)):
-            with self.subTest(expected=expected):
-                process = subprocess.run([sys.executable, "-B", "-c", wrapper, str(launcher), child], timeout=5)
-                self.assertEqual(process.returncode, expected)
-
-    def test_scope_kill_reports_the_scoped_monitors_stop_reason(self):
-        script = ("import os, signal, sys; os.write(int(sys.argv[1]), bytes([0, os.EX_TEMPFAIL])); "
-                  "os.kill(os.getpid(), signal.SIGKILL)")
-        self.assertEqual(run_lim.run_scope([sys.executable, "-B", "-c", script], []), os.EX_TEMPFAIL)
+    def test_scope_pipe_releases_both_ends_on_partial_setup_failure(self):
+        failure = OSError(errno.EMFILE, "descriptor limit")
+        for duplicates, expected in (([failure], [1, 2]), ([8, failure], [1, 2, 8])):
+            with self.subTest(expected=expected), ExitStack() as stack:
+                stack.enter_context(patch.object(os, "pipe", return_value=(1, 2)))
+                stack.enter_context(patch.object(fcntl, "fcntl", side_effect=duplicates))
+                close = stack.enter_context(patch.object(os, "close"))
+                with self.assertRaises(OSError) as error:
+                    run_lim.scope_status_pipe()
+                self.assertIs(error.exception, failure)
+                self.assertCountEqual([call.args[0] for call in close.call_args_list], expected)
 
     def test_scope_detects_loss_of_its_supervisor(self):
         reader, writer = os.pipe()

@@ -24,6 +24,7 @@ GIB = 1024**3
 STEP = 64 * 1024**2
 INTERVAL = 2
 CANCEL_SIGNALS = (signal.SIGHUP, signal.SIGINT, signal.SIGTERM)
+STOP_STATUSES = {os.EX_TEMPFAIL, os.EX_SOFTWARE, *(128 + sig for sig in CANCEL_SIGNALS)}
 THREAD_POOLS = (
     "OMP_NUM_THREADS", "OMP_THREAD_LIMIT", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS",
     "BLIS_NUM_THREADS", "VECLIB_MAXIMUM_THREADS", "NUMEXPR_NUM_THREADS",
@@ -455,11 +456,12 @@ def run_scope(argv, command):
                 signal.signal(sig, handler)
         os.set_blocking(read_fd, False)
         try:
-            status = os.read(read_fd, 2)
+            # Read one extra byte so trailing diagnostics invalidate a two-byte stop report.
+            status = os.read(read_fd, 3)
         except BlockingIOError:
             status = b""
     started = status.startswith(b"\0")
-    if code == -signal.SIGKILL and started and len(status) == 2:
+    if code == -signal.SIGKILL and started and len(status) == 2 and status[1] in STOP_STATUSES:
         return status[1]
     if code < 0:
         return 128 - code

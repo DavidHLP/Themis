@@ -1,14 +1,6 @@
-# Inverse selection: Git records nothing unless it is selected here.
-#
-# The first rule ignores every root path. Each `!` rule re-allows one
-# selected path. New files stay invisible to Git until added below.
-# Credentials, local caches, editor files, and other unselected content
-# are excluded by default; no separate secret patterns are needed.
-
 /*
 !/.gitignore
 
-# Shared agent entrypoints and documentation
 !/AGENTS.md
 !/CLAUDE.md
 !/GEMINI.md
@@ -16,47 +8,34 @@
 !/README.zh-CN.md
 !/SYSTEM.md
 
-# Conditional shared rules
 !/rules/
 /rules/*
 !/rules/AWS.md
 !/rules/CODING.md
-!/rules/CONTEXTBRIDGE.md
 !/rules/CUSTOMER.md
 !/rules/DESIGN.md
 !/rules/GIT.md
-!/rules/MODELSPEC.md
 !/rules/PERFORMANCE.md
-!/rules/PRINCIPLES.md
-!/rules/SUBAGENT_INSTRUCTIONS.md
-!/rules/T3CODEAGENT.md
 !/rules/TOOLS.md
-!/rules/WORK.md
 
-# Controlled workload entry point and its regression checks
 !/scripts/
 /scripts/*
 !/scripts/run-lim
+!/scripts/check-grants
 !/tests/
 /tests/*
 !/tests/test_run_lim.py
+!/tests/test_scope_protocol.py
+!/tests/test_repository.py
 
-# Selected documentation, re-opened one level at a time
-!/CONTRIBUTING.md
 !/LICENSE
 !/docs/
 /docs/*
-!/docs/agents/
-/docs/agents/*
-!/docs/agents/domain.md
-!/docs/agents/issue-tracker.md
-!/docs/agents/triage-labels.md
 !/docs/assets/
 /docs/assets/*
 !/docs/assets/banner-dark.svg
 !/docs/assets/banner-light.svg
 
-# CI
 !/.github/
 /.github/*
 !/.github/workflows/
