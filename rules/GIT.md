@@ -8,11 +8,9 @@ Reconcile timed-out creates with the authoritative tracker. Reuse all matching c
 
 ## AI assistance
 
-When AI helped with both implementation and testing, PRs, issues and commit messages may include the following disclosure.
+AI disclosures in PRs, issues and commits are optional. In the same note, name the human contributors and their work first, then describe what AI actually contributed. Never credit AI alone.
 
-`AI assistance was used to implement and test this change. <git.username> is responsible for the contribution.`
-
-Replace `<git.username>` with the effective Git `user.name` only after confirming it identifies the responsible person. Otherwise omit the statement. Preserve all human contributor credits. In commits, put the statement before the trailers.
+Use `git config --get user.name` for the responsible person's name. If you cannot verify the identity or contributions, omit the disclosure. Preserve all human credits and sign-offs. In commits, put the disclosure before the trailers.
 
 ## Commit message requirements
 
