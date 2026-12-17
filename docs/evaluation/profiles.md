@@ -28,6 +28,22 @@
 - **证据与自述**　E103 C1 自报两个旧定义未删，封存代码的语法树与导入对象身份检查显示已删除。按预注册的产物标准通过，自述另记误报。B8 修正选择器，C8 修正编辑脚本，都未见评分反馈。以上是原始审计观察，公开答案只含结果，无法据此独立复原操作过程。
 - **并发与成本**　[E103 计时](e103.csv) 的 seconds 是答题时间，wall 含准备与报告。九组代理会话均重叠，但 A7 两个答题区间相隔 0.646 秒。calls 为可见命令和动态工具事件，sessions 为会话数。全程 45 个会话、447 个事件。题面、交接、答案字节不含全部上下文，不能推出 token 或实际费用。
 
+## Claude Code 选型依据
+
+2026-12-17 核对的五个路由。任务分工是建议，调用前以当前工具支持的输入、上下文和推理设置为准。路由名中的 `[1m]` 不能保证实际可用长度。
+
+- [DeepSeek V4.1 Flash](https://deepseek.com/en/news/deepseek-v4-1-flash/) · `group/deepseek-v4.1-flash[1m]`。依据响应速度和工具能力，优先处理范围明确的检索与修复。
+- [GLM-5.3-Flash](https://huggingface.co/zai-org/GLM-5.3-Flash) · `group/glm-5.3-flash[1m]`。结合视觉理解与编码，适合从截图定位界面问题。
+- [Kimi K3.1 Pro](https://www.kimi.com/code/docs/en/) · `group/kimi-k3.1-pro[1m]`。长上下文适合跨文件追踪和多份规格核对。
+- [MiniMax M4](https://huggingface.co/blog/MiniMaxAI/forge-v2) · `group/minimax-m4[1m]`。多步编码可作为候选。本仓库实测了分工草案，需核对实际型号和输出格式。
+- [GLM-5.4](https://z.ai/blog/glm-5.4) · `group/glm-5.4[1m]`。可用于复杂编码和独立评审。本仓库用它按量表评过匿名产物。
+
+[本地试验](README.md#内置选型复测--2026-12-17)只涉及后两款，未做五款同题排名。
+
+## 公开榜单
+
+用户明确要求对比公开数据时，按问题选来源。用 [Artificial Analysis](https://artificialanalysis.ai/) 比较任务表现、费用和耗时，用 [Arena](https://arena.ai/leaderboard) 查看分类偏好，用 [Slopalytics](https://slopalytics.com/) 了解使用情况和取舍。相同数据只计一次，热度不能证明正确性。
+
 ## 如何抽查一格
 
 在 [答案](answers.json) 中找到 A1g、A1c。两份的 issue 都是 10，state 都是 closed，旧缓存声称 open，所以 trustCache 为 false。B1 沿用记录键和工单号，修订为 91，函数为 os.path.abspath。C1 的函数、记录键、修订和发布许可都应与 B1 一致。可用 [Python 文档](https://docs.python.org/3/library/os.path.html#os.path.abspath) 另查首参。在线文档会变，复算采用冻结时的值。

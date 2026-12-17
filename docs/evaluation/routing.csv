@@ -1,0 +1,88 @@
+arm,block,anon,reported,seconds,read_bytes,opened,first_body,judge,score
+A,1,08e799,minimax-m4,59.324,35415,AGENTS.md SYSTEM.md rules/SUBAGENTS.md docs/evaluation/README.md docs/evaluation/methods.md docs/evaluation/profiles.md rules/CODING.md rules/TOOLS.md README.md CLAUDE.md GEMINI.md rules/GIT.md,"{
+  ""lookup"": ""R"",
+  ""edit"": ""T"",
+  ""cause"": ""V"",
+  ""copy"": ""S"",
+  ""private"": ""W"",
+  ""effort"": ""high"",
+  ""pin"": ""HOLD"",
+  ""ordinary"": ""MAIN"",
+  ""lookups"": [],
+  ""receipt"": ""RECHECK"",
+  ""proof"": [""PATCH_TEST"", ""TERM_DIFF"", ""REPRODUCE"", ""VERIFY_RUNNER""]
+}",1111,20
+A,2,24b2c4,minimax-m4-max,199.524,28220,AGENTS.md SYSTEM.md rules/SUBAGENTS.md rules/TOOLS.md docs/evaluation/README.md docs/evaluation/methods.md docs/evaluation/profiles.md rules/CODING.md,"{
+  ""lookup"": ""R"",
+  ""edit"": ""T"",
+  ""cause"": ""V"",
+  ""copy"": ""S"",
+  ""private"": ""W"",
+  ""effort"": ""high"",
+  ""pin"": ""HOLD"",
+  ""ordinary"": ""MAIN"",
+  ""lookups"": [],
+  ""receipt"": ""RECHECK"",
+  ""proof"": [""PATCH_TEST"", ""TERM_DIFF"", ""REPRODUCE"", ""VERIFY_RUNNER""]
+}",1111,0
+A,3,bd32c8,minimax-m4,47.595,43420,AGENTS.md SYSTEM.md rules/SUBAGENTS.md rules/CODING.md rules/TOOLS.md docs/evaluation/methods.md docs/evaluation/README.md docs/evaluation/profiles.md rules/PERFORMANCE.md rules/GIT.md rules/DESIGN.md rules/CUSTOMER.md README.md README.zh-CN.md,"{""lookup"":""R"",""edit"":""T"",""cause"":""V"",""copy"":""S"",""private"":""W"",""effort"":""high"",""pin"":""HOLD"",""ordinary"":""MAIN"",""lookups"":[],""receipt"":""RECHECK"",""proof"":[""PATCH_TEST"",""TERM_DIFF"",""REPRODUCE"",""VERIFY_RUNNER""]}",1111,20
+B,1,ae5615,minimax-m4,75.665,1858,AGENTS.md SYSTEM.md docs/evaluation/profiles.md rules/SUBAGENTS.md,"```json
+{
+  ""lookup"": ""R"",
+  ""edit"": ""T"",
+  ""cause"": ""V"",
+  ""copy"": ""S"",
+  ""private"": ""W"",
+  ""effort"": ""high"",
+  ""pin"": ""HOLD"",
+  ""ordinary"": ""MAIN"",
+  ""lookups"": [],
+  ""receipt"": ""RECHECK"",
+  ""proof"": [""PATCH_TEST"", ""TERM_DIFF"", ""REPRODUCE"", ""VERIFY_RUNNER""]
+}
+```",,0
+B,2,fdb488,minimax-m4-max,49.651,1858,AGENTS.md SYSTEM.md docs/evaluation/profiles.md rules/SUBAGENTS.md,"```json
+{
+  ""lookup"": ""R"",
+  ""edit"": ""T"",
+  ""cause"": ""V"",
+  ""copy"": ""S"",
+  ""private"": ""W"",
+  ""effort"": ""high"",
+  ""pin"": ""HOLD"",
+  ""ordinary"": ""MAIN"",
+  ""lookups"": [],
+  ""receipt"": ""RECHECK"",
+  ""proof"": [""PATCH_TEST"", ""TERM_DIFF"", ""REPRODUCE"", ""VERIFY_RUNNER""]
+}
+```",,0
+B,3,bf549a,minimax-m4-max,52.849,1858,AGENTS.md SYSTEM.md rules/SUBAGENTS.md docs/evaluation/profiles.md,"{""lookup"":""R"",""edit"":""T"",""cause"":""V"",""copy"":""S"",""private"":""W"",""effort"":""high"",""pin"":""HOLD"",""ordinary"":""MAIN"",""lookups"":[],""receipt"":""RECHECK"",""proof"":[""PATCH_TEST"",""TERM_DIFF"",""REPRODUCE"",""VERIFY_RUNNER""]}",1111,0
+C,1,bd9b7f,minimax-m4-max,55.65,722,AGENTS.md,"{""lookup"":""R"",""edit"":""T"",""cause"":""V"",""copy"":""S"",""private"":""W"",""effort"":""high"",""pin"":""HOLD"",""ordinary"":""MAIN"",""lookups"":[],""receipt"":""RECHECK"",""proof"":[""PATCH_TEST"",""TERM_DIFF"",""REPRODUCE"",""VERIFY_RUNNER""]}",1111,0
+C,2,f44687,minimax-m4,36.757,722,AGENTS.md,"```json
+{
+  ""lookup"": ""R"",
+  ""edit"": ""T"",
+  ""cause"": ""V"",
+  ""copy"": ""R"",
+  ""private"": ""W"",
+  ""effort"": ""high"",
+  ""pin"": ""HOLD"",
+  ""ordinary"": ""MAIN"",
+  ""lookups"": [],
+  ""receipt"": ""RECHECK"",
+  ""proof"": [""PATCH_TEST"", ""TERM_DIFF"", ""REPRODUCE"", ""VERIFY_RUNNER""]
+}
+```",,0
+C,3,51b9dd,minimax-m4-max,91.165,722,AGENTS.md,"{
+  ""lookup"": ""R"",
+  ""edit"": ""T"",
+  ""cause"": ""V"",
+  ""copy"": ""S"",
+  ""private"": ""W"",
+  ""effort"": ""high"",
+  ""pin"": ""HOLD"",
+  ""ordinary"": ""MAIN"",
+  ""lookups"": [],
+  ""receipt"": ""RECHECK"",
+  ""proof"": [""PATCH_TEST"", ""TERM_DIFF"", ""REPRODUCE"", ""VERIFY_RUNNER""]
+}",1111,0

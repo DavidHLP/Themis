@@ -16,6 +16,7 @@
 !/rules/DESIGN.md
 !/rules/GIT.md
 !/rules/PERFORMANCE.md
+!/rules/SUBAGENTS.md
 !/rules/TOOLS.md
 
 !/scripts/
@@ -43,20 +44,13 @@
 /.github/workflows/*
 !/.github/workflows/verify.yml
 
-!/.agents/
-/.agents/*
-!/.agents/skills/
-/.agents/skills/*
-!/.agents/skills/themis-ablation/
-!/.agents/skills/themis-acceptance/
-/.agents/skills/*/*
-!/.agents/skills/*/SKILL.md
-
 !/docs/evaluation/
 /docs/evaluation/*
 !/docs/evaluation/README.md
 !/docs/evaluation/methods.md
 !/docs/evaluation/profiles.md
+!/docs/evaluation/selection.json
+!/docs/evaluation/routing.csv
 !/docs/evaluation/inventory.csv
 !/docs/evaluation/claims.json
 !/docs/evaluation/ablation.csv

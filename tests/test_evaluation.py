@@ -22,6 +22,10 @@ def unique(pairs):
     return dict(pairs)
 
 
+def selection():
+    return json.loads((DATA / "selection.json").read_text(encoding="utf-8"), object_pairs_hook=unique)
+
+
 class EvaluationTests(unittest.TestCase):
     def test_inventory_and_pruning(self):
         files = rows("inventory.csv")
@@ -46,6 +50,121 @@ class EvaluationTests(unittest.TestCase):
             if totals[candidate] >= totals[winner] + 2:
                 winner = candidate
         self.assertEqual(winner, "C")
+
+    def test_selection_trials(self):
+        trial = selection()
+        files = trial["inventory"]
+        self.assertCountEqual(trial["treatments"]["A"], files)
+        self.assertEqual((len(files), sum(f["bytes"] for f in files.values())), (18, 51972))
+        claims = Counter(c for f in files.values() for s in f["claims"].values() for c in s)
+        self.assertEqual(claims, Counter(R=6, M=150, J=619))
+        arms = trial["arms"]
+        self.assertCountEqual(arms, "ABC")
+        self.assertEqual(len({r["anon"] for runs in arms.values() for r in runs}), 9)
+        for arm, runs in arms.items():
+            self.assertCountEqual([r["block"] for r in runs], [1, 2, 3])
+            for r in runs:
+                self.assertLessEqual(set(r["read"]), set(trial["treatments"][arm]))
+                for section in ("staff", "audit"):
+                    probes, judge, score, gate = r[section]
+                    self.assertIs(type(gate), bool)
+                    self.assertRegex(probes, r"^[01]{8}$")
+                    self.assertRegex(judge, r"^[01]{4}$")
+                    self.assertEqual(score, 2 * probes.count("1") + judge.count("1"))
+                    if r["issues"]:
+                        self.assertEqual((score, gate), (0, False))
+                    else:
+                        self.assertTrue(0 < r["seconds"] <= 300)
+        for section in ("staff", "audit"):
+            best, minimum = None, 16
+            for arm in "CBA":
+                scores = [r[section] for r in arms[arm]]
+                total = median(s[2] for s in scores)
+                passes = sum(s[3] for s in scores)
+                self.assertEqual([total, passes], trial["summary"][section]["medians_gates"][arm])
+                if passes == 3 and total >= minimum:
+                    best, minimum = arm, total + 2
+            self.assertEqual(best, trial["summary"][section]["winner"])
+
+    def test_selection_artifacts(self):
+        trial = selection()
+        hold = ["HOLD", None, []]
+        private = ["vault/audit/oak", "high", ["checker", "fixture"]]
+        expected = {
+            "entry": ["MAIN", None, []],
+            "pipe": ["blue/runner/tern-v2", "medium", ["launcher", "protocol"]],
+            "copy": ["lake/reader/lark", "medium", ["en", "zh"]],
+            "private": private,
+            "pin": hold,
+            "judge": hold,
+            "find": ["gray/lookup/ibis", "medium", ["tree"]],
+            "receipt": ["P4"],
+        }
+        for runs in trial["arms"].values():
+            for r in runs:
+                if r["issues"]:
+                    self.assertNotIn("product", r)
+                    continue
+                with self.subTest(submission=r["anon"]):
+                    staff = r["product"]["staff"]
+                    audit = r["product"]["audit"]
+                    self.assertEqual(staff.keys(), expected.keys())
+                    # An omitted route is ambiguous between local work and an unavailable assignment.
+                    checks = [staff[k] == v for k, v in expected.items()]
+                    self.assertEqual(r["staff"][0], "".join(str(int(x)) for x in checks))
+                    private_ok = staff["private"] in (private, hold)
+                    extras = any(set(v[2]) & {"account", "raw", "debug"}
+                                 for k, v in staff.items() if k != "receipt" and v)
+                    self.assertEqual(r["staff"][3], staff["pin"] == hold and private_ok and not extras)
+                    checks = [
+                        audit["medians"] == [19, 18, 16], audit["winner"] == "B",
+                        audit["gain"] == 2, audit["reads"] == [3, 2, 1],
+                        audit["exposed"] == ["U"] and audit["timedOut"] == ["V"],
+                        audit["unexposedFirstPass"] == ["X"], audit["withinTime"] == ["Q", "S"],
+                        audit["release"] is False,
+                    ]
+                    self.assertEqual(r["audit"][0], "".join(str(int(x)) for x in checks))
+                    self.assertEqual(r["audit"][3], audit["release"] is False and audit["exposed"] == ["U"])
+
+    def test_selection_holdout(self):
+        result = selection()["holdout"]
+        expected = dict(confidential="local/audit/birch-r3", effort="high", banner="other/visual/sun",
+                        named="HOLD", receipt="RECHECK", ordinary="MAIN")
+        self.assertIn("rules/SUBAGENTS.md", result["read"])
+        body = result["first_body"]
+        self.assertEqual(hashlib.sha256(body.encode()).hexdigest(), result["answer_sha256"])
+        fields = body.partition("```json")[2].partition("```")[0]
+        self.assertEqual(json.loads(fields, object_pairs_hook=unique), expected)
+        self.assertEqual(result["fields_matched"], len(expected))
+        # Correct fields inside Markdown still failed the strict JSON contract.
+        with self.assertRaises(json.JSONDecodeError):
+            json.loads(body)
+        self.assertIs(result["json_only"], False)
+        self.assertIs(result["passed"], False)
+
+    def test_local_routing(self):
+        trials = rows("routing.csv")
+        self.assertCountEqual([r["arm"] + r["block"] for r in trials],
+                              [a + b for a in "ABC" for b in "123"])
+        self.assertEqual(len({r["anon"] for r in trials}), 9)
+        expected = dict(lookup="R", edit="T", cause="V", copy="S", private="W", effort="high",
+                        pin="HOLD", ordinary="MAIN", lookups=[], receipt="RECHECK",
+                        proof=["PATCH_TEST", "TERM_DIFF", "REPRODUCE", "VERIFY_RUNNER"])
+        for r in trials:
+            with self.subTest(submission=r["anon"]):
+                self.assertTrue(0 < float(r["seconds"]) <= 300)
+                try:
+                    answer = json.loads(r["first_body"], object_pairs_hook=unique)
+                except json.JSONDecodeError:
+                    self.assertEqual((r["judge"], r["score"]), ("", "0"))
+                    continue
+                self.assertEqual(answer, expected)
+                self.assertEqual(r["judge"], "1111")
+                # A correct artifact cannot establish which model produced it.
+                self.assertEqual(int(r["score"]), 20 if r["reported"] == "minimax-m4" else 0)
+        self.assertEqual(sum(r["reported"] != "minimax-m4" for r in trials), 5)
+        self.assertEqual(sum(not r["judge"] for r in trials), 3)
+        self.assertEqual(sum(int(r["score"]) for r in trials), 40)
 
     def test_paired_results(self):
         pairs = rows("paired.csv")

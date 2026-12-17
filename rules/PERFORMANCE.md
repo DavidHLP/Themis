@@ -10,6 +10,6 @@ The [launcher](../scripts/run-lim) requires Linux, Python 3.9+, systemd 254+ wit
 
 ## Other executors
 
-Require comparable controls where workers run. Hold the host slot through cleanup, verify effective limits and cancellation, and persist cooldown across invocations. Respect documented host limits. For the default policy use the [launcher budgets and stop conditions](../scripts/run-lim), including CPU affinity, memory reserve, swap-out, pressure, package sensors and throttle counters. Defer when controls or readings cannot be verified.
+Match the launcher's controls where workers run. Hold the host slot through cleanup, verify effective limits and cancellation, and persist cooldown across invocations. Respect documented host limits. Defer when controls or readings cannot be verified. Report deferred work as unverified, separately from failures, and continue permitted lightweight checks.
 
 GPU-heavy compute needs explicit authorization. On a shared GPU leave at least half of memory and compute available. If either cap is unavailable, use a bounded alternative or obtain approval for that specific uncapped run. Preserve normal desktop acceleration.
