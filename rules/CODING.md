@@ -4,7 +4,7 @@ Trace the failing input from producer to consumer. Fix the shared owner so every
 
 ## Verification
 
-- For bugs, test through the caller. First run the new regression on unchanged code. Verify the fixture reaches the defect and fails for the expected reason. Cover success and rejection. Save the last run for the complete patch. Claim a pass only from matching output and exit status.
+- For bugs, test through the caller. First run the new regression on unchanged code. Verify the fixture reaches the defect and fails for the expected reason. Cover success and rejection. Verify shared behavior at the user's entry point on the final revision. Claim a pass only from matching output and exit status.
 - For a comparison, fix the baseline, primary metric, gain threshold, gates, tie rule and trial budget before measuring. Compare equivalent workloads, count failed trials within their budget and distinguish observation from causal inference.
 - On resumption, recover the user's latest decisions and check the actual artifacts. Reuse evidence only for matching content and conditions. Bind handoffs to the tested version. If blocked, preserve verified results and identify the missing evidence.
 

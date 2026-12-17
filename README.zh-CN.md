@@ -8,9 +8,9 @@
 
 [English](README.md) · [官网](https://davidhlp.github.io/Sites-Themis/zh/) · [MIT 许可证](LICENSE)
 
-多个项目的编码助手可以共用一份可信检出。[SYSTEM.md](SYSTEM.md) 定义共用边界，按任务指向需要读取的专项规则。
+多个项目的编码助手可以共用一份可信检出。[SYSTEM.md](SYSTEM.md) 按任务指向专项规则，包括[如何选择子代理和模型](rules/SUBAGENTS.md)。
 
-[项目评测技能与复核](docs/evaluation/README.md) · [九款模型行为记录](docs/evaluation/profiles.md) · [实验方法](docs/evaluation/methods.md)
+[项目评测与复核](docs/evaluation/README.md) · [九款模型行为记录](docs/evaluation/profiles.md) · [公开榜单](docs/evaluation/profiles.md#公开榜单) · [实验方法](docs/evaluation/methods.md)
 
 ## 快速接入
 
@@ -44,7 +44,7 @@ Read `~/.themis/SYSTEM.md` once before acting. Follow its conditional links with
 
 默认关闭。启用前先看[权限范围与后果](SYSTEM.md#scope-and-authorization)。只在可信检出的 `SYSTEM.md` 旁创建 `AUTHORIZATION.local.md`，每行写一个选择的标识。不要提交此文件。
 
-在装有 Git 和 Python 3.9+ 的 Linux 或 macOS 上，从该检出根目录运行以下命令。[检查器](scripts/check-grants) 只读，仅在成功时采纳输出的标识。权限不安全时，先核实文件，再把写权限限制为所有者。macOS 还需检查扩展访问控制列表。
+在装有 Git 和 Python 3.9+ 的 Linux 或 macOS 上，从该检出根目录运行[检查器](scripts/check-grants)，仅在成功时采纳输出的标识。权限不安全时，先核实文件，再把写权限限制为所有者。macOS 还需检查扩展访问控制列表。
 
 ```sh
 python3 scripts/check-grants

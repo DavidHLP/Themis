@@ -2,6 +2,7 @@ from pathlib import Path
 import ast
 import os
 import re
+import runpy
 import shutil
 import subprocess
 import sys
@@ -52,6 +53,27 @@ class RepositoryTests(unittest.TestCase):
         rules = {p for p in public_files() if p.startswith("rules/") and p.endswith(".md")}
         routes = re.findall(r"\]\((rules/[^)#]+\.md)(?:#[^)]*)?\)", (ROOT / "SYSTEM.md").read_text())
         self.assertCountEqual(routes, rules)
+
+    def test_subagent_selection(self):
+        path = "rules/SUBAGENTS.md"
+        self.assertIn(path, public_files())
+        rule = (ROOT / path).read_text()
+        self.assertNotRegex(rule, r"(?i)https?://|docs/evaluation/")
+        reference = (ROOT / "docs/evaluation/profiles.md").read_text()
+        routes = re.findall(r"^\| *[^|\n]+\| *`([^`\n]+)` *\|", rule, re.MULTILINE)
+        catalog = re.findall(r"`(group/[^`\n]+)`", reference)
+        self.assertTrue(catalog)
+        self.assertCountEqual(routes, set(catalog))
+        for model in re.findall(r"^- `([^`]+)` +\S", rule, re.MULTILINE):
+            self.assertRegex(reference, rf"(?<![\w.-]){re.escape(model)}(?![\w.-])")
+        links = re.findall(r"\]\((https://[^)]+)\)", reference)
+        for url in ("https://artificialanalysis.ai/", "https://arena.ai/leaderboard", "https://slopalytics.com/"):
+            self.assertIn(url, links)
+
+    def test_standing_grant_names(self):
+        grants = runpy.run_path(str(ROOT / "scripts/check-grants"))["GRANTS"]
+        names = re.findall(r"`([\w-]+-v\d+)`", (ROOT / "SYSTEM.md").read_text())
+        self.assertCountEqual(names, (grant.decode() for grant in grants))
 
     def test_public_files(self):
         files = b"".join(os.fsencode(p) + b"\0" for p in public_files())

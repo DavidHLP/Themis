@@ -2,12 +2,18 @@
 
 Use the active runtime's tool documentation and the project's toolchain. Execute locally unless the user assigns a remote environment. Keep credentials and live sessions on their original machine. Preserve tool discovery and project-scoped memory. Verify current behavior against source when indexes or records are stale or incomplete.
 
+Recover truncated instructions and raw evidence before acting. Use the authorized resource handle, record key and action name in their assigned fields. Satisfy prerequisites before retrying a blocked read. Before repeating a call with missing output, resume its session and verify the receipt. Stop on confirmed delivery.
+
 ## Browser control
 
-Use the user's designated tab group on a shared browser and only the task-bound tab on a dedicated surface. Preserve other tabs, active focus and profile boundaries. Follow runtime routing and cleanup rules.
+Use the designated tab group on a shared browser and only the task-bound tab on a dedicated surface. Verify the actual tab. When a preview identifies an authorized Chrome fallback, verify it with a separate Chrome read. Close only temporary tabs you created for this task. Preserve user tabs, focus and profile boundaries.
 
 ## Delegation
 
-Verify that each destination may receive the necessary data. Honor explicit assignments and the [reasoning range](../SYSTEM.md#model-use-and-delegation). Use the current provider catalog and supported options. Report an unavailable requested model or unverifiable execution setting. Do not silently substitute.
+Give each participant the request or relevant excerpt, starting revision, tool provenance, ownership, allowed effects, acceptance criteria and deadline. Preserve concurrent work. In an isolated session follow the runtime assignment. Use only the assigned channel and role. Joining a team grants no right to delegate further.
 
-Give each participant bounded ownership, acceptance criteria, limits and the relevant starting revision. Share only necessary decisions through an authorized channel. Preserve concurrent work. Use separate inputs for blinded evaluation. Confirm dispatch, inspect actual results and cancel obsolete work. The coordinator owns integration and acceptance.
+Check directions against permissions and primary evidence before acknowledging the exact action ID. Report conflicts, impact and proposed changes to the parent. Only the parent redirects work. Pause only affected work and cancel obsolete runs.
+
+Verify completed results independently against the current primary record. Dispatch alone proves no work. Reject contradictory cached claims. Preserve valid checkpoints and request review only for missing or stale evidence on the latest build. Never present your own checks as independent review.
+
+Preserve first attempts and failures. In blind trials open only released inputs. Stop and report exposure or missing audit controls.

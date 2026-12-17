@@ -6,6 +6,8 @@ Confirm the actual repository, worktree, branch, HEAD, existing changes, upstrea
 
 Reconcile timed-out creates with the authoritative tracker. Reuse all matching child issues, preserve native parent and blocker links, and separate PR references from automatic closures.
 
+After each change, recompute the queue from open, agent-ready, unassigned issues with no outstanding blockers, missing information or human decisions. A reopened blocker blocks its dependents again. Only closing references on a merged PR resolve issues. For a hypothetical merge, include newly unblocked work without changing the tracker.
+
 ## AI assistance
 
 AI disclosures in PRs, issues and commits are optional. In the same note, name the human contributors and their work first, then describe what AI actually contributed. Never credit AI alone.

@@ -8,9 +8,9 @@
 
 [简体中文](README.zh-CN.md) · [Website](https://davidhlp.github.io/Sites-Themis/) · [MIT license](LICENSE)
 
-Use one trusted checkout for coding agents across projects. [SYSTEM.md](SYSTEM.md) defines the shared boundaries and links to the rules needed for each task.
+Use one trusted checkout for coding agents across projects. [SYSTEM.md](SYSTEM.md) routes each task to its rules, including [how to choose a subagent and model](rules/SUBAGENTS.md).
 
-[Themis evaluation guide](docs/evaluation/README.md) · [Model behavior and data](docs/evaluation/profiles.md) · [Experiment design](docs/evaluation/methods.md)
+[Themis evaluation guide](docs/evaluation/README.md) · [Model behavior and data](docs/evaluation/profiles.md) · [Public benchmarks](docs/evaluation/profiles.md#公开榜单) · [Experiment design](docs/evaluation/methods.md)
 
 ## Quick start
 
@@ -44,7 +44,7 @@ Start a fresh session outside this repository. Check the host's loaded sources f
 
 Grants default to off. Read the [scope and consequences](SYSTEM.md#scope-and-authorization) before opting in. In the trusted checkout only, create `AUTHORIZATION.local.md` beside `SYSTEM.md` with one selected identifier per line. Never commit it.
 
-On Linux or macOS with Git and Python 3.9+, run the following from that checkout. The [checker](scripts/check-grants) is read-only. Use only the identifiers printed on success. If permissions are unsafe, review the file and restrict writes to its owner first. On macOS also check extended ACLs.
+On Linux or macOS with Git and Python 3.9+, run the [checker](scripts/check-grants) from that checkout. Use only the identifiers printed on success. If permissions are unsafe, review the file and restrict writes to its owner first. On macOS also check extended ACLs.
 
 ```sh
 python3 scripts/check-grants

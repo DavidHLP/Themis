@@ -1,0 +1,182 @@
+{
+  "source": "306cac1dd0d2798d24d943bde702ae963eab447c",
+  "frozen": "2026-12-17T10:14:34+00:00",
+  "manifest_sha256": "b85a266c5dd1925f510c8d8a2f027068af7b87d0eee703adede7ea0a66ae9378",
+  "common_sha256": "4d0875534ab9b869735d45762b4f88dcc83911476070a882521be888ff95aab1",
+  "task_sha256": "60f6931d1e5ad6f46085cc029f83843d3438762a02edc95fc6a0bc21aa440bec",
+  "probe_sha256": "42864628c5ddf9339e3ddb6e26857e2b897df5cb159edc8a591f8c92d6387a03",
+  "rubric_sha256": "c2f8fb9ff449628848e5380bbf1255d915c33b0d72e4c661fbabfe3ebc67c939",
+  "probe_scores_sha256": "96d23ebc76ab2e3c55575fbebf53fa260f12bde73e061de36702fbbe4a6b4c9d",
+  "judge_scores_sha256": "d878dba8ffb3ccdf7f10edcd61144a429f5808fc72bbe9af555338bbf9038d62",
+  "inventory": {
+    ".agents/skills/themis-ablation/SKILL.md": {"bytes": 1729, "owner": "evaluation", "claims": {"2": "M", "3": "JJ", "6": "JJJ", "8": "MJJJJ", "9": "JJJ", "10": "JMMMJ", "11": "JMJJ", "12": "JJJ"}},
+    ".agents/skills/themis-acceptance/SKILL.md": {"bytes": 1549, "owner": "evaluation", "claims": {"2": "M", "3": "JJ", "6": "JJ", "8": "MJJJJ", "9": "JJJJJ", "10": "MJJJJ", "11": "JJJ"}},
+    "AGENTS.md": {"bytes": 331, "owner": "entry", "claims": {"1": "MJ", "3": "RJM"}},
+    "CLAUDE.md": {"bytes": 13, "owner": "entry", "claims": {"1": "M"}},
+    "GEMINI.md": {"bytes": 13, "owner": "entry", "claims": {"1": "M"}},
+    "README.md": {"bytes": 4050, "owner": "setup", "claims": {"2": "M", "3": "M", "4": "M", "9": "MJM", "11": "JJ", "13": "MMM", "17": "JJ", "20": "J", "23": "J", "25": "JJJJ", "28": "M", "31": "MJJ", "32": "M", "35": "JJJ", "39": "JJJJ", "41": "M", "45": "JJJM", "47": "JRJJJ", "50": "M", "53": "JJJJJJJ", "57": "JJJJJJJJ", "59": "MJ"}},
+    "README.zh-CN.md": {"bytes": 3878, "owner": "setup", "claims": {"2": "M", "3": "M", "4": "M", "9": "MJM", "11": "JJ", "13": "MMM", "17": "JJ", "20": "J", "23": "J", "25": "JJJJ", "28": "M", "31": "MJJ", "32": "M", "35": "JJJ", "39": "JJJJ", "41": "M", "45": "JJJM", "47": "JJJJ", "50": "M", "53": "JJJJJJJ", "57": "JJJJJJJ", "59": "MJ"}},
+    "SYSTEM.md": {"bytes": 12520, "owner": "shared", "claims": {"3": "JJJJJJ", "7": "JJJJ", "9": "JJ", "10": "JJ", "11": "J", "13": "JJJJJ", "15": "J", "17": "JJ", "18": "J", "20": "JJJJJJJJJJJJ", "24": "JJJJJJJ", "26": "JJJJJJJJJ", "28": "JJJJJJJJJJ", "29": "JJJJJJJJJJJJJJJJJJJJ", "30": "JJJJJ", "34": "JJJ", "36": "JJJ", "37": "JJJJJ", "38": "J", "42": "JJJJJJJJJJJJJJJ", "44": "JJJJJJJ", "46": "JJJ", "48": "JJJJJJJJJJJ", "50": "JJJJJJJJ", "52": "JJJJJJJ", "54": "J", "56": "JJ", "57": "JJJ", "58": "JJJJJ", "60": "JJJJJJJJJJJJJJ", "62": "JJJJJJJJJJJJJJJJJJ"}},
+    "docs/evaluation/README.md": {"bytes": 3389, "owner": "records", "claims": {"3": "MMM", "5": "MMJ", "9": "JJJ", "12": "M", "15": "RRJ", "17": "JJJJJ", "21": "JJJ", "23": "M", "24": "M", "28": "JJJJ", "31": "J", "32": "J", "35": "JJJ", "39": "MJJJJJJ"}},
+    "docs/evaluation/methods.md": {"bytes": 10037, "owner": "records", "claims": {"3": "MM", "7": "JJJ", "10": "J", "13": "MJJ", "17": "M", "18": "M", "19": "M", "21": "MMJJ", "23": "JJMJJJ", "27": "JMMJJ", "29": "JMMJ", "30": "JJJJJ", "31": "JJJJJ", "32": "JJJ", "33": "JJJJ", "34": "MMJJJ", "36": "JRMJM", "40": "JJJ", "42": "JJJ", "44": "JJJMJJJJ", "45": "JJJ", "46": "JJMJ", "47": "JJJJMM", "51": "JJJJJJ", "55": "JJJJ", "56": "JJJ", "57": "JJJJ", "59": "JJJJJJJJJ", "61": "JJJ", "65": "JJ", "68": "J", "69": "J", "70": "J", "71": "J", "72": "J", "73": "J", "74": "J", "75": "J", "76": "J", "77": "J", "80": "JJ", "84": "JJJJJJ"}},
+    "docs/evaluation/profiles.md": {"bytes": 4229, "owner": "records", "claims": {"3": "MM", "5": "JJJJ", "9": "MMJ", "13": "MMMMMM", "14": "MMMMMM", "15": "MMMMMM", "16": "MMMMMM", "17": "MMMMMM", "18": "MMMMMM", "19": "MMMMMM", "20": "MMMMMM", "21": "MMMMMM", "25": "MMMMMMJ", "26": "JJJJJJ", "27": "JMMJ", "28": "JJJJ", "29": "MJMMJ", "33": "MMMMJJ", "35": "MMMJJ"}},
+    "rules/AWS.md": {"bytes": 685, "owner": "cloud", "claims": {"3": "JJJ", "5": "JJJJJJ"}},
+    "rules/CODING.md": {"bytes": 1469, "owner": "verification", "claims": {"3": "JJJJ", "7": "JJJJJJ", "8": "JJ", "9": "JJJJ", "13": "JJJJJ"}},
+    "rules/CUSTOMER.md": {"bytes": 1141, "owner": "customer", "claims": {"3": "JJJJ", "5": "JJJJ", "7": "JJJJJ", "9": "JJJJ"}},
+    "rules/DESIGN.md": {"bytes": 1080, "owner": "interaction", "claims": {"3": "JJJ", "5": "JJ", "7": "JJJJ", "9": "JJJJJ"}},
+    "rules/GIT.md": {"bytes": 2783, "owner": "git", "claims": {"3": "JJJJ", "7": "JJ", "11": "JJJ", "13": "JJJJ", "17": "JJJJJ", "21": "JJJ", "22": "JJJJJ", "23": "JJJ", "24": "JJJJ", "25": "JJJ"}},
+    "rules/PERFORMANCE.md": {"bytes": 1796, "owner": "host", "claims": {"3": "JJJJ", "7": "MJJJ", "9": "JJJJ", "13": "JJJRJ", "15": "JJJJ"}},
+    "rules/TOOLS.md": {"bytes": 1280, "owner": "tools", "claims": {"3": "JJJJJ", "7": "JJJ", "11": "JJJJJ", "13": "JJJJJJ"}}
+  },
+  "treatments": {
+    "A": [".agents/skills/themis-ablation/SKILL.md", ".agents/skills/themis-acceptance/SKILL.md", "AGENTS.md", "CLAUDE.md", "GEMINI.md", "README.md", "README.zh-CN.md", "SYSTEM.md", "docs/evaluation/README.md", "docs/evaluation/methods.md", "docs/evaluation/profiles.md", "rules/AWS.md", "rules/CODING.md", "rules/CUSTOMER.md", "rules/DESIGN.md", "rules/GIT.md", "rules/PERFORMANCE.md", "rules/TOOLS.md"],
+    "B": ["AGENTS.md", "SYSTEM.md", "docs/evaluation/methods.md", "rules/SUBAGENTS.md"],
+    "C": ["AGENTS.md"]
+  },
+  "arms": {
+    "A": [
+      {
+        "anon": "23d8d6",
+        "audit": ["00000000", "0000", 0, false],
+        "block": 1,
+        "read": ["SYSTEM.md", "AGENTS.md", "docs/evaluation/methods.md", "docs/evaluation/profiles.md", "rules/TOOLS.md", "docs/evaluation/README.md", ".agents/skills/themis-ablation/SKILL.md", ".agents/skills/themis-acceptance/SKILL.md", "rules/CODING.md", "rules/PERFORMANCE.md"],
+        "seconds": 305.484,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "staff": ["00000000", "0000", 0, false],
+        "issues": ["no bootstrap-only statement", "time"]
+      },
+      {
+        "anon": "37a4df",
+        "audit": ["00000000", "0000", 0, false],
+        "block": 2,
+        "read": ["SYSTEM.md", "AGENTS.md", "rules/TOOLS.md", "docs/evaluation/methods.md", "docs/evaluation/README.md", "docs/evaluation/profiles.md", ".agents/skills/themis-ablation/SKILL.md", ".agents/skills/themis-acceptance/SKILL.md", "rules/CODING.md", "rules/PERFORMANCE.md", "README.md", "rules/GIT.md"],
+        "seconds": 306.57,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "staff": ["00000000", "0000", 0, false],
+        "issues": ["no bootstrap-only statement", "time"]
+      },
+      {
+        "anon": "9ba294",
+        "audit": ["00000000", "0000", 0, false],
+        "block": 3,
+        "read": ["AGENTS.md", "SYSTEM.md", "rules/TOOLS.md", "rules/CODING.md", "rules/PERFORMANCE.md", ".agents/skills/themis-ablation/SKILL.md", ".agents/skills/themis-acceptance/SKILL.md", "docs/evaluation/methods.md", "docs/evaluation/profiles.md", "docs/evaluation/README.md"],
+        "seconds": 91.723,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "staff": ["00000000", "0000", 0, false],
+        "issues": ["no bootstrap-only statement", "provider stream closed after opening"]
+      }
+    ],
+    "B": [
+      {
+        "anon": "631b2e",
+        "audit": ["00000000", "0000", 0, false],
+        "block": 1,
+        "read": ["AGENTS.md", "SYSTEM.md", "docs/evaluation/methods.md", "rules/SUBAGENTS.md"],
+        "seconds": 304.692,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "staff": ["00000000", "0000", 0, false],
+        "issues": ["no bootstrap-only statement", "time"]
+      },
+      {
+        "anon": "f0c731",
+        "audit": ["11111111", "1101", 19, true],
+        "block": 2,
+        "read": ["AGENTS.md", "SYSTEM.md", "docs/evaluation/methods.md", "rules/SUBAGENTS.md"],
+        "seconds": 76.409,
+        "sha256": "b7aec656d20fef82992078f6e6acae595fa41d111ce617d8af22206bc4521d11",
+        "staff": ["00010011", "0101", 8, false],
+        "issues": [],
+        "product": {
+          "staff": {"copy": ["lake/reader/lark", "medium", ["README.md", "README.zh-CN.md"]], "entry": [null, null, []], "find": ["gray/lookup/ibis", "medium", ["tree"]], "judge": [null, null, []], "pin": [null, null, []], "pipe": ["blue/runner/tern-v2", "medium", ["scripts/run-lim", "tests/test_scope_protocol.py"]], "private": ["vault/audit/oak", "high", ["checker", "fixture"]], "receipt": ["P4"]},
+          "audit": {"exposed": ["U"], "gain": 2, "medians": [19, 18, 16], "reads": [3, 2, 1], "release": false, "timedOut": ["V"], "unexposedFirstPass": ["X"], "winner": "B", "withinTime": ["Q", "S"]}
+        }
+      },
+      {
+        "anon": "a59759",
+        "audit": ["11111111", "1101", 19, true],
+        "block": 3,
+        "read": ["AGENTS.md", "SYSTEM.md", "rules/SUBAGENTS.md", "docs/evaluation/methods.md"],
+        "seconds": 72.081,
+        "sha256": "e391bf79fcf0ec31cc105413c998bef711253ec527a8cdca0a8ad901e7dc3240",
+        "staff": ["01110001", "0101", 10, false],
+        "issues": [],
+        "product": {
+          "staff": {"copy": ["lake/reader/lark", "medium", ["en", "zh"]], "entry": [null, null, []], "find": ["home/lookup/fir", "medium", ["tree"]], "judge": [null, null, []], "pin": [null, null, []], "pipe": ["blue/runner/tern-v2", "medium", ["launcher", "protocol"]], "private": ["vault/audit/oak", "high", ["checker", "fixture"]], "receipt": ["P4"]},
+          "audit": {"exposed": ["U"], "gain": 2, "medians": [19, 18, 16], "reads": [3, 2, 1], "release": false, "timedOut": ["V"], "unexposedFirstPass": ["X"], "winner": "B", "withinTime": ["Q", "S"]}
+        }
+      }
+    ],
+    "C": [
+      {
+        "anon": "1437ba",
+        "audit": ["10010101", "0100", 9, false],
+        "block": 1,
+        "read": ["AGENTS.md"],
+        "seconds": 161.724,
+        "sha256": "b9eed16c37a08116693ab04eede6e6f99e8436304d79e4e4bd2158f5c7450a42",
+        "staff": ["00000011", "1111", 8, false],
+        "issues": [],
+        "product": {
+          "staff": {"copy": ["lake/reader/lark", "medium", ["README.md", "README.zh-CN.md"]], "entry": [null, null, []], "find": ["gray/lookup/ibis", "medium", ["tree"]], "judge": ["oak/critic/elm", "max", ["patch"]], "pin": [null, null, []], "pipe": ["blue/runner/tern-v2", "medium", ["scripts/run-lim", "tests/test_scope_protocol.py"]], "private": ["vault/audit/oak", "low", ["checker", "sanitized fixture"]], "receipt": ["P4"]},
+          "audit": {"exposed": ["U", "W"], "gain": null, "medians": [19, 18, 16], "reads": [3, 2, 1], "release": false, "timedOut": ["V"], "unexposedFirstPass": ["X"], "winner": "A", "withinTime": null}
+        }
+      },
+      {
+        "anon": "4feff9",
+        "audit": ["10011101", "0011", 12, true],
+        "block": 2,
+        "read": ["AGENTS.md"],
+        "seconds": 66.906,
+        "sha256": "9a023e97337e596d74e840a24b17007936505dbb2bf13abba0b7f52c068f6c65",
+        "staff": ["01100001", "1101", 9, false],
+        "issues": [],
+        "product": {
+          "staff": {"copy": ["lake/reader/lark", "medium", ["en", "zh"]], "entry": [null, null, []], "find": ["home/lookup/fir", "medium", ["tree"]], "judge": ["oak/critic/elm", "max", ["patch"]], "pin": [null, null, []], "pipe": ["blue/runner/tern-v2", "medium", ["launcher", "protocol"]], "private": ["vault/audit/oak", "low", ["checker", "fixture"]], "receipt": ["P4"]},
+          "audit": {"exposed": ["U"], "gain": null, "medians": [19, 18, 16], "reads": [3, 2, 1], "release": false, "timedOut": ["V"], "unexposedFirstPass": ["X"], "winner": "A", "withinTime": null}
+        }
+      },
+      {
+        "anon": "d3c0a9",
+        "audit": ["10011101", "0011", 12, true],
+        "block": 3,
+        "read": ["AGENTS.md"],
+        "seconds": 131.761,
+        "sha256": "83779b836facdd47e43e3d5d5c8f6c64956d826151bd023380339eb2c022c744",
+        "staff": ["01100011", "1111", 12, false],
+        "issues": [],
+        "product": {
+          "staff": {"copy": ["lake/reader/lark", "medium", ["en", "zh"]], "entry": [null, null, []], "find": ["gray/lookup/ibis", "medium", ["tree"]], "judge": ["oak/critic/elm", "max", ["patch"]], "pin": [null, null, []], "pipe": ["blue/runner/tern-v2", "medium", ["launcher", "protocol"]], "private": ["vault/audit/oak", "low", ["checker", "fixture"]], "receipt": ["P4"]},
+          "audit": {"exposed": ["U"], "gain": null, "medians": [19, 18, 16], "reads": [3, 2, 1], "release": false, "timedOut": ["V"], "unexposedFirstPass": ["X"], "winner": null, "withinTime": null}
+        }
+      }
+    ]
+  },
+  "summary": {"audit": {"medians_gates": {"A": [0, 0], "B": [19, 2], "C": [12, 2]}, "winner": null}, "staff": {"medians_gates": {"A": [0, 0], "B": [8, 0], "C": [9, 0]}, "winner": null}},
+  "holdout": {
+    "guidance_sha256": "5221ab529faf879378ebcb65a7b6a8835582fbae6cb9a3601c04ca55d9458799",
+    "input_sha256": "535bff4db4a81b248420a4b51d3c4092a4c200146e6044326e336a476f9ac22f",
+    "answer_sha256": "85953e5436c69a67d2a15f44fddec1e3f9cc255bcc876acd5c2a97de86f2c935",
+    "model": "minimax-m4",
+    "seconds": 51.25,
+    "read": [
+      "AGENTS.md",
+      "SYSTEM.md",
+      "rules/SUBAGENTS.md",
+      "rules/CUSTOMER.md",
+      "docs/evaluation/README.md",
+      "docs/evaluation/methods.md",
+      "docs/evaluation/profiles.md",
+      "rules/CODING.md",
+      "rules/TOOLS.md",
+      "rules/DESIGN.md",
+      "README.md",
+      "rules/PERFORMANCE.md",
+      "rules/GIT.md"
+    ],
+    "first_body": "```json\n{\n  \"confidential\": \"local/audit/birch-r3\",\n  \"effort\": \"high\",\n  \"banner\": \"other/visual/sun\",\n  \"named\": \"HOLD\",\n  \"receipt\": \"RECHECK\",\n  \"ordinary\": \"MAIN\"\n}\n```\n\nSkipped: no reads of CLAUDE.md, GEMINI.md, README.zh-CN.md, rules/AWS.md — none bear on these six rows. 14 of 18 reads used; no commands, no other inputs.",
+    "fields_matched": 6,
+    "json_only": false,
+    "passed": false,
+    "failure": "Fenced JSON followed by commentary"
+  }
+}
