@@ -19,6 +19,18 @@
 !/rules/SUBAGENTS.md
 !/rules/TOOLS.md
 
+!/skills/
+/skills/*
+!/skills/themis-verify-project/
+!/skills/themis-issue-investigate/
+!/skills/themis-pr-lifecycle/
+!/skills/themis-interrogate/
+!/skills/themis-resume-work/
+!/skills/themis-reflect/
+!/skills/themis-arena/
+/skills/*/*
+!/skills/*/SKILL.md
+
 !/scripts/
 /scripts/*
 !/scripts/run-lim
