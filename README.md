@@ -47,10 +47,12 @@ Choose the workflows you need. Keep the shared entry above unchanged. A skill ad
 | [themis-verify-project](skills/themis-verify-project/SKILL.md) | Exercise a real user path or capture a repeatable acceptance procedure in the target project. |
 | [themis-issue-investigate](skills/themis-issue-investigate/SKILL.md) | Find unclaimed work, reproduce a report or isolate its cause. |
 | [themis-pr-lifecycle](skills/themis-pr-lifecycle/SKILL.md) | Check a PR, watch CI, handle feedback or deliver to the requested endpoint. |
-| [themis-interrogate](skills/themis-interrogate/SKILL.md) | Review one change for regressions and verify counterexamples. |
+| [themis-interrogate](skills/themis-interrogate/SKILL.md) | Review a single diff, PR or design proposal for regressions and counterexamples. |
 | [themis-resume-work](skills/themis-resume-work/SKILL.md) | Reconcile a handoff with current artifacts before reporting or continuing. |
-| [themis-reflect](skills/themis-reflect/SKILL.md) | Decide where a recurring lesson belongs before changing instructions. |
-| [themis-arena](skills/themis-arena/SKILL.md) | Compare independent candidates against the same criteria. |
+| [themis-reflect](skills/themis-reflect/SKILL.md) | Turn recurring corrections into recommendations without repeating private details. |
+| [themis-arena](skills/themis-arena/SKILL.md) | Compare candidates under one trial budget. Run each deterministic case once per implementation by default. |
+
+If your client shows only skill names, ask for a review explicitly, e.g. `$themis-interrogate Review this PR diff for regressions.` If `codex features list` includes `omit_skill_descriptions`, you can start one session with `codex -c features.omit_skill_descriptions=false` to include descriptions in the model's context.
 
 Link each selected folder from the trusted checkout into the client's skill directory. Codex and Gemini CLI can share `~/.agents/skills`. For Claude Code use `~/.claude/skills`. In T3 Code choose the underlying provider's directory. This Unix example leaves existing entries untouched.
 
