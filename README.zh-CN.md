@@ -38,6 +38,31 @@ Read `~/.themis/SYSTEM.md` once before acting. Follow its conditional links with
 
 在仓库外启动新会话。检查宿主显示的加载来源有无重复导入。让客户端在只读模式下报告共享根目录、能否读取 [Git 规则](rules/GIT.md)，以及识别出的常驻授权。与自己的配置核对。
 
+## 可选技能
+
+按需选择工作流，保持上面的共享入口不变。每项技能都能独立使用，不增加任何权限。
+
+| 技能 | 适用场景 |
+|---|---|
+| [themis-verify-project](skills/themis-verify-project/SKILL.md) | 通过真实用户路径验收，在目标项目中沉淀可重复执行的步骤。 |
+| [themis-issue-investigate](skills/themis-issue-investigate/SKILL.md) | 筛选无人跟进的问题、复现缺陷或定位根因。 |
+| [themis-pr-lifecycle](skills/themis-pr-lifecycle/SKILL.md) | 查询 PR、监控 CI、处理评审意见，按请求完成相应的交付步骤。 |
+| [themis-interrogate](skills/themis-interrogate/SKILL.md) | 审查一项改动，验证可能导致功能回归的反例。 |
+| [themis-resume-work](skills/themis-resume-work/SKILL.md) | 对照当前产物核实交接记录，汇报进度或继续任务。 |
+| [themis-reflect](skills/themis-reflect/SKILL.md) | 复盘反复出现的问题，判断经验应由测试、项目还是共享规则承接。 |
+| [themis-arena](skills/themis-arena/SKILL.md) | 用同一套标准比较独立完成的候选方案。 |
+
+将可信检出中的技能目录逐个软链接到客户端。Codex 和 Gemini CLI 可以共用 `~/.agents/skills`，Claude Code 使用 `~/.claude/skills`。T3 Code 选用底层提供方的目录。以下 Unix 示例会保留已有的同名项。
+
+```sh
+skill=themis-verify-project
+dest="$HOME/.agents/skills"
+src="$HOME/.themis/skills/$skill"
+test -f "$src/SKILL.md" && mkdir -p "$dest" && ln -s "$src" "$dest/"
+```
+
+在 Themis 仓库外启动新会话，确认每个选中的名称只出现一次。移除时先用 `readlink "$dest/$skill"` 核对目标，只移除指向该来源的软链接，保留源目录。
+
 <a name="standing-authorization"></a>
 
 ## 可选启用常驻授权

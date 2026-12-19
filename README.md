@@ -38,6 +38,31 @@ Use the checkout's absolute path for custom locations or clients without tilde e
 
 Start a fresh session outside this repository. Check the host's loaded sources for duplicate imports. Ask the client to report its shared root, whether it can read [the Git rules](rules/GIT.md) and which standing grants it recognizes, without making changes. Compare with your configuration.
 
+## Optional skills
+
+Choose the workflows you need. Keep the shared entry above unchanged. A skill adds no permissions and never requires running the others.
+
+| Skill | When to use it |
+|---|---|
+| [themis-verify-project](skills/themis-verify-project/SKILL.md) | Exercise a real user path or capture a repeatable acceptance procedure in the target project. |
+| [themis-issue-investigate](skills/themis-issue-investigate/SKILL.md) | Find unclaimed work, reproduce a report or isolate its cause. |
+| [themis-pr-lifecycle](skills/themis-pr-lifecycle/SKILL.md) | Check a PR, watch CI, handle feedback or deliver to the requested endpoint. |
+| [themis-interrogate](skills/themis-interrogate/SKILL.md) | Review one change for regressions and verify counterexamples. |
+| [themis-resume-work](skills/themis-resume-work/SKILL.md) | Reconcile a handoff with current artifacts before reporting or continuing. |
+| [themis-reflect](skills/themis-reflect/SKILL.md) | Decide where a recurring lesson belongs before changing instructions. |
+| [themis-arena](skills/themis-arena/SKILL.md) | Compare independent candidates against the same criteria. |
+
+Link each selected folder from the trusted checkout into the client's skill directory. Codex and Gemini CLI can share `~/.agents/skills`. For Claude Code use `~/.claude/skills`. In T3 Code choose the underlying provider's directory. This Unix example leaves existing entries untouched.
+
+```sh
+skill=themis-verify-project
+dest="$HOME/.agents/skills"
+src="$HOME/.themis/skills/$skill"
+test -f "$src/SKILL.md" && mkdir -p "$dest" && ln -s "$src" "$dest/"
+```
+
+In a fresh session outside Themis, check that each selected name appears once. To remove a skill, verify the link target with `readlink "$dest/$skill"` and unlink only the matching link. Keep the source folder.
+
 <a name="standing-authorization"></a>
 
 ## Optional standing authorization

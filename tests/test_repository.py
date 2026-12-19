@@ -54,6 +54,22 @@ class RepositoryTests(unittest.TestCase):
         routes = re.findall(r"\]\((rules/[^)#]+\.md)(?:#[^)]*)?\)", (ROOT / "SYSTEM.md").read_text())
         self.assertCountEqual(routes, rules)
 
+    def test_optional_skills(self):
+        names = ("verify-project", "issue-investigate", "pr-lifecycle", "interrogate",
+                 "resume-work", "reflect", "arena")
+        expected = {f"skills/themis-{name}/SKILL.md" for name in names}
+        self.assertEqual({p for p in public_files() if p.startswith("skills/")}, expected)
+        for path in sorted(expected):
+            with self.subTest(skill=path):
+                source = (ROOT / path).read_text(encoding="utf-8")
+                header, end, body = source.partition("\n---\n")
+                self.assertTrue(header.startswith("---\n") and end and body.strip())
+                self.assertEqual(re.findall(r"^name: (.+)$", header, re.MULTILINE), [Path(path).parent.name])
+                self.assertRegex(header, r"(?m)^description: \S")
+        for readme in ("README.md", "README.zh-CN.md"):
+            links = re.findall(r"\]\((skills/[^)]+/SKILL\.md)\)", (ROOT / readme).read_text(encoding="utf-8"))
+            self.assertCountEqual(links, expected, readme)
+
     def test_subagent_selection(self):
         path = "rules/SUBAGENTS.md"
         self.assertIn(path, public_files())
@@ -80,7 +96,8 @@ class RepositoryTests(unittest.TestCase):
         ignored = subprocess.run(["git", "check-ignore", "--no-index", "-z", "--stdin"],
                                  cwd=ROOT, input=files, stdout=subprocess.PIPE)
         self.assertEqual(ignored.returncode, 1, ignored.stdout)
-        for name in ("AUTHORIZATION.local.md", ".env", "rules/private.md", "tests/private.py"):
+        for name in ("AUTHORIZATION.local.md", ".env", "rules/private.md", "tests/private.py",
+                     "skills/themis-private/SKILL.md", "skills/themis-arena/notes.md"):
             subprocess.run(["git", "check-ignore", "--quiet", "--no-index", name], cwd=ROOT, check=True)
 
 
