@@ -47,10 +47,12 @@ Read `~/.themis/SYSTEM.md` once before acting. Follow its conditional links with
 | [themis-verify-project](skills/themis-verify-project/SKILL.md) | 通过真实用户路径验收，在目标项目中沉淀可重复执行的步骤。 |
 | [themis-issue-investigate](skills/themis-issue-investigate/SKILL.md) | 筛选无人跟进的问题、复现缺陷或定位根因。 |
 | [themis-pr-lifecycle](skills/themis-pr-lifecycle/SKILL.md) | 查询 PR、监控 CI、处理评审意见，按请求完成相应的交付步骤。 |
-| [themis-interrogate](skills/themis-interrogate/SKILL.md) | 审查一项改动，验证可能导致功能回归的反例。 |
+| [themis-interrogate](skills/themis-interrogate/SKILL.md) | 独立审查一份 diff、一个 PR 或一项设计方案，检查回归并验证反例。 |
 | [themis-resume-work](skills/themis-resume-work/SKILL.md) | 对照当前产物核实交接记录，汇报进度或继续任务。 |
-| [themis-reflect](skills/themis-reflect/SKILL.md) | 复盘反复出现的问题，判断经验应由测试、项目还是共享规则承接。 |
-| [themis-arena](skills/themis-arena/SKILL.md) | 用同一套标准比较独立完成的候选方案。 |
+| [themis-reflect](skills/themis-reflect/SKILL.md) | 复盘反复出现的问题，隐去私有信息，再提出改进建议。 |
+| [themis-arena](skills/themis-arena/SKILL.md) | 按统一的试验预算比较候选方案。默认每个实现的每项确定性检查只跑一次。 |
+
+如果客户端只展示技能名，可以直接点名，例如 `$themis-interrogate 审查这个 PR 的 diff，看看有没有回归。` 如果 `codex features list` 中包含 `omit_skill_descriptions`，也可以用 `codex -c features.omit_skill_descriptions=false` 启动一次会话，让模型看到技能描述。
 
 将可信检出中的技能目录逐个软链接到客户端。Codex 和 Gemini CLI 可以共用 `~/.agents/skills`，Claude Code 使用 `~/.claude/skills`。T3 Code 选用底层提供方的目录。以下 Unix 示例会保留已有的同名项。
 
