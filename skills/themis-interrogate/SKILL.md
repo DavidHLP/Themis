@@ -1,6 +1,6 @@
 ---
 name: themis-interrogate
-description: Review one patch or proposal for regressions, caller impact and counterexamples. Use for evidence-backed assessment, including a read-only PR review.
+description: Use for code review of a diff, patch, commit or pull request, or design review of a single proposal. Look for regressions, affected callers and counterexamples. Skip PR status checks, handling existing review feedback and ranking alternatives.
 ---
 
 # Challenge a change
