@@ -14,6 +14,8 @@ Give each participant the request or relevant excerpt, starting revision, tool p
 
 Check directions against permissions and primary evidence before acknowledging the exact action ID. Report conflicts, impact and proposed changes to the parent. Only the parent redirects work. Pause only affected work and cancel obsolete runs.
 
+Return checkable evidence and remaining risks. The parent groups duplicate findings and prioritizes checks by expected benefit, risk and verification cost. Model votes never satisfy merge gates.
+
 Verify completed results independently against the current primary record. Dispatch alone proves no work. Reject contradictory cached claims. Preserve valid checkpoints and request review only for missing or stale evidence on the latest build. Never present your own checks as independent review.
 
 Preserve first attempts and failures. In blind trials open only released inputs. Stop and report exposure or missing audit controls.

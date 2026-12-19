@@ -4,7 +4,7 @@ Honor explicit choices and [effort limits](../SYSTEM.md#model-use-and-delegation
 
 Exclude `gpt-6-luna`, `gpt-6.1-sol`, `gpt-6.2-sol`, `gpt-6.1-terra`, `gpt-6-astra`, `gpt-6.2-astra` and their aliases from automatic selection, retries and fallback.
 
-Use these Claude Code routes when listed. Check the exact ID, since several aliases can point to the same model.
+Check exact IDs and aliases. For automatic selection, prefer reliable local results on similar tasks over these suggestions. For comparable capabilities, favor lower cost and latency. Check public benchmarks only on user request.
 
 | Task | Claude Code model ID |
 |---|---|
@@ -18,6 +18,6 @@ Other eligible models remain available across providers.
 
 - `gpt-6.3-astra` for debugging, cross-module refactors and design decisions.
 
-Prefer stronger local evidence for the same task, then lower cost and latency. Check public benchmarks only on user request.
+Report unavailable explicit choices without substitution. If no candidate qualifies, take over only when delegation is optional and local work is allowed. Otherwise defer the affected work and report why.
 
-Report unavailable explicit choices without substitution. If optional delegation has no match, work locally when allowed. Verify the actual provider, agent, model and required output format before acceptance.
+Before acceptance, verify the actual provider, agent, model and required output format.
