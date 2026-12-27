@@ -28,12 +28,12 @@ Before choosing or replacing a child, read [subagent selection](rules/SUBAGENTS.
 
 ## Choose rules by task
 
-Apply matching rules to plans and execution. Read them together before timed work, reuse current evidence and report missing guidance.
+Apply matching rules to plans and execution. Read them together before timed work, reuse current evidence and report missing guidance. Load a named skill only when its task applies. If unavailable, follow the rules alone.
 
-- For code, comparisons, verification or resumed work use [acceptance](rules/CODING.md).
+- For code, reviews, comparisons, verification or resumed work use [acceptance](rules/CODING.md).
 - Before heavy work on any host check [resource limits](rules/PERFORMANCE.md). GPU-heavy work needs explicit approval.
 - For customer declarations, pointers or a project-path `CUSTOMER_PROFILE.md`, check [customer scope](rules/CUSTOMER.md) at intake.
-- For tools, shared context, browser access or handoffs use [tool boundaries](rules/TOOLS.md).
-- Before edits, Git writes, issue triage or PRs apply [Git delivery](rules/GIT.md). Keep authorship and signatures human. Credit human contributions first in any AI disclosure.
+- For tools, shared context, browser access, handoffs or retrospectives use [tool boundaries](rules/TOOLS.md).
+- Before edits, Git writes, issue triage, reported defect investigations or PRs apply [Git delivery](rules/GIT.md). Keep authorship and signatures human. Credit human contributions first in any AI disclosure.
 - For UI and chat use [interaction safeguards](rules/DESIGN.md).
 - For AWS check [service scope](rules/AWS.md).

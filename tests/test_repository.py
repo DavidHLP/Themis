@@ -55,10 +55,21 @@ class RepositoryTests(unittest.TestCase):
         self.assertCountEqual(routes, rules)
 
     def test_optional_skills(self):
-        names = ("verify-project", "issue-investigate", "pr-lifecycle", "interrogate",
-                 "resume-work", "reflect", "arena")
-        expected = {f"skills/themis-{name}/SKILL.md" for name in names}
-        self.assertEqual({p for p in public_files() if p.startswith("skills/")}, expected)
+        owners = {
+            "CODING": ("verify-project", "interrogate", "arena", "resume-work"),
+            "GIT": ("issue-investigate", "pr-lifecycle"),
+            "TOOLS": ("reflect",),
+        }
+        files = public_files()
+        routes = []
+        for path in files:
+            if path.startswith("rules/") and path.endswith(".md"):
+                names = re.findall(r"`themis-([\w-]+)`", (ROOT / path).read_text())
+                routes.extend((path, name) for name in names)
+        expected_routes = [(f"rules/{rule}.md", name) for rule, names in owners.items() for name in names]
+        self.assertCountEqual(routes, expected_routes)
+        expected = {f"skills/themis-{name}/SKILL.md" for _, name in expected_routes}
+        self.assertEqual({p for p in files if p.startswith("skills/")}, expected)
         for path in sorted(expected):
             with self.subTest(skill=path):
                 source = (ROOT / path).read_text(encoding="utf-8")

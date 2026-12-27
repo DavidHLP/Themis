@@ -1,5 +1,7 @@
 # Tool and delegation boundaries
 
+Use `themis-reflect` for requested retrospectives on completed work or recurring corrections.
+
 Use the active runtime's tool documentation and the project's toolchain. Execute locally unless the user assigns a remote environment. Keep credentials and live sessions on their original machine. Preserve tool discovery and project-scoped memory. Verify current behavior against source when indexes or records are stale or incomplete.
 
 Recover truncated instructions and raw evidence before acting. Use the authorized resource handle, record key and action name in their assigned fields. Satisfy prerequisites before retrying a blocked read. Before repeating a call with missing output, resume its session and verify the receipt. Stop on confirmed delivery.

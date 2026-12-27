@@ -1,5 +1,7 @@
 # Git delivery
 
+Use `themis-issue-investigate` for issue triage or reported defect diagnosis and `themis-pr-lifecycle` for PR status, CI monitoring, review feedback or delivery. Skip the latter for standalone code review.
+
 Confirm the actual repository, worktree, branch, HEAD, existing changes, upstream and remote before edits. Verify the account, owner, fork relationship and effective target before remote writes. Recheck after a rename, transfer or account change. Preserve user changes and stop overlapping writes if ownership is unclear.
 
 ## Issue triage
@@ -10,9 +12,11 @@ After each change, recompute the queue from open, agent-ready, unassigned issues
 
 ## AI assistance
 
-AI disclosures in PRs, issues and commits are optional. In the same note, name the human contributors and their work first, then describe what AI actually contributed. Never credit AI alone.
+Include the following sentence before the trailers in AI-assisted commits. It is optional in PRs and issues. Replace only `<Name>` with the output of `git config --get user.name` in the current repository. If the name is missing or blank, omit the sentence.
 
-Use `git config --get user.name` for the responsible person's name. If you cannot verify the identity or contributions, omit the disclosure. Preserve all human credits and sign-offs. In commits, put the disclosure before the trailers.
+`<Name> defined the requirements, shaped the design, and made key decisions, while AI assisted with implementation and testing.`
+
+Preserve all human credits and sign-offs. Never list AI as an author, co-author or signer.
 
 ## Commit message requirements
 
