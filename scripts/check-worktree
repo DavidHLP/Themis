@@ -1,0 +1,58 @@
+#!/usr/bin/env python3
+"""Locate the checkout for a target directory without probing loose files with Git."""
+import argparse
+import json
+import os
+from pathlib import Path
+import stat
+import subprocess
+
+
+def inspect_checkout(directory, absent, boundary=None):
+    unknown = {"state": "unverified"}
+    try:
+        target = directory.resolve(strict=True)
+        limit = boundary.resolve(strict=True) if boundary else Path(target.anchor)
+        if not target.is_dir() or not target.is_relative_to(limit):
+            return unknown
+        if any(key in os.environ for key in ("GIT_DIR", "GIT_WORK_TREE", "GIT_COMMON_DIR",
+                                             "GIT_CEILING_DIRECTORIES")):
+            return unknown
+
+        for parent in (target, *target.parents):
+            marker = parent / ".git"
+            try:
+                mode = marker.lstat().st_mode
+            except FileNotFoundError:
+                mode = None
+            # Only the trusted launcher knows which markers were absent before mounting.
+            if mode is not None and not (parent in absent and stat.S_ISDIR(mode) and marker.is_mount()
+                                         and os.statvfs(marker).f_flag & os.ST_RDONLY and not any(marker.iterdir())):
+                if not (stat.S_ISREG(mode) or stat.S_ISDIR(mode) and (marker / "HEAD").is_file()):
+                    return unknown
+                result = subprocess.run(["git", "--no-optional-locks", "rev-parse", "--show-toplevel"],
+                                        cwd=parent, stdin=subprocess.DEVNULL,
+                                        stdout=subprocess.PIPE, timeout=5)
+                if result.returncode or result.stdout != os.fsencode(parent) + b"\n":
+                    return unknown
+                return {"state": "worktree", "root": str(parent)}
+            if parent == limit:
+                return {"state": "no_marker"}
+    except (OSError, RuntimeError, subprocess.TimeoutExpired):
+        return unknown
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("directory", type=Path)
+    parser.add_argument("--boundary", type=Path, help="stop at the isolated workspace root, inclusive")
+    parser.add_argument("--absent-before-sandbox", type=Path, action="append", default=[],
+                        help="canonical directory where the host verified .git was absent before launch")
+    args = parser.parse_args()
+    result = inspect_checkout(args.directory, set(args.absent_before_sandbox), args.boundary)
+    print(json.dumps(result))
+    return int(result["state"] == "unverified")
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
