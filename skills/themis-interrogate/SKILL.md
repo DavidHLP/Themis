@@ -1,14 +1,19 @@
 ---
 name: themis-interrogate
-description: Use for code review of a diff, patch, commit or pull request, or design review of a single proposal. Look for regressions, affected callers and counterexamples. Skip PR status checks, handling existing review feedback and ranking alternatives.
+description: "Review a single diff, commit, PR or design for regressions, especially field, default, cache and persistence changes. Skip PR status, feedback handling and ranking alternatives."
 ---
 
-# Challenge a change
+## Anti-patterns
 
-Pin the intent and the exact diff or proposal. Identify the assumption that makes the change safe. Follow relevant callers, persisted data and external contracts beyond the changed lines. For a proposal, identify the user path it would change.
+Testing only normal values, collapsing missing, null, zero and false through truthiness, or treating speculation as a blocker.
 
-Try the smallest representative counterexample within scope. Prefer a real run. Separate failures you can demonstrate from high-impact risks that still need a check. Explain what would settle each open risk.
+## Steps
 
-When independent reviewers are requested and permitted, give them the same revision and intent. Verify their evidence yourself and group duplicate findings by cause. Apply the [review limits](../../rules/CODING.md#review).
+1. Pin the intent, exact patch or proposal and the assumption that makes it safe. Trace real callers and affected contracts beyond the diff. For a design, identify the user journey that would change.
+2. Try the smallest counterexample that can disprove the assumption. For changed fields, choose relevant cases from omission, explicit null, empty collections, zero, false, wrong types and normal values.
+3. For stored data, follow writes, serialization, storage and reads. Use an isolated copy to read an old record, write it back and reread it. Check old clients, preserved preferences, defaults and rejection of invalid data.
+4. When independent review is requested and permitted, use the same revision and intent. Verify evidence, group duplicate causes and apply the [review limits](../../rules/CODING.md#review).
 
-Report the trigger, expected and actual behavior, evidence and impact of each finding in priority order. If nothing is confirmed, state what was checked and what remains unverified. Review alone ends without edits or public comments.
+## Verification
+
+Prioritize findings by impact. Give the trigger, expected and actual behavior, evidence and effect. Separate demonstrated failures from open risks and name a check that would settle each. If none are confirmed, report coverage and gaps. Review alone makes no edits or public comments.

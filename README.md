@@ -51,6 +51,12 @@ Choose the workflows you need. Keep the shared entry above unchanged. A skill ad
 | [themis-resume-work](skills/themis-resume-work/SKILL.md) | Reconcile a handoff with current artifacts before reporting or continuing. |
 | [themis-reflect](skills/themis-reflect/SKILL.md) | Turn recurring corrections into recommendations without repeating private details. |
 | [themis-arena](skills/themis-arena/SKILL.md) | Compare candidates under one trial budget. Run each deterministic case once per implementation by default. |
+| [codebase-memory](skills/codebase-memory/SKILL.md) | Trace callers and check graph coverage with the codebase-memory MCP server. |
+| [diagnose-command-pipeline](skills/diagnose-command-pipeline/SKILL.md) | Isolate shell quoting, input and parsing failures without repeating writes. |
+| [recover-tool-call](skills/recover-tool-call/SKILL.md) | Reconcile an uncertain API result before retrying. |
+| [webapp-testing](skills/webapp-testing/SKILL.md) | Check local web interactions and layout with Python Playwright. |
+
+The webapp-testing instructions adapt the Anthropic skill. Its server helper and [Apache 2.0 license](skills/webapp-testing/LICENSE.txt) are included.
 
 If your client shows only skill names, ask for a review explicitly, e.g. `$themis-interrogate Review this PR diff for regressions.` If `codex features list` includes `omit_skill_descriptions`, you can start one session with `codex -c features.omit_skill_descriptions=false` to include descriptions in the model's context.
 

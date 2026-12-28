@@ -1,20 +1,19 @@
 ---
 name: themis-issue-investigate
-description: Find issues worth taking, check for active work or duplicates, or reproduce and diagnose a reported defect on a specified revision.
+description: "Triage issues, reproduce a product defect or diagnose intermittent failures, out-of-order responses, timeouts and cancellation races."
 ---
 
-# Investigate an issue
+## Anti-patterns
 
-Stop at the requested outcome. Investigation alone leaves the tracker and source unchanged.
+Using fixed sleeps to force a race, timing only the outer call or testing late cleanup only after the newer request has finished.
 
-## Select work
+## Steps
 
-Check current ownership, recent discussion, related issues, linked PRs and blockers against the [triage rules](../../rules/GIT.md#issue-triage). An unassigned issue can have an active fix. Distinguish a mention from a closing reference. Return a shortlist with evidence for inclusion and any missing decisions.
+1. For [triage](../../rules/GIT.md#issue-triage), check ownership, discussion, duplicates, linked fixes and blockers. Return evidence and open decisions without changing the tracker.
+2. Pin the requested revision or resolve the default branch to a commit. Match environment, caller and minimal input. Isolate untrusted code and preserve local work. Disclose substitutes. Compare a working case and trace the first divergence.
+3. For ordering bugs, pause old request A at a controlled barrier and start B for the same key. Release A while B is in flight and again in a separate trial after B finishes. Exercise A's success, failure, retry, cancellation and cleanup. Record which operation writes state or cancels B.
+4. For timeouts, block queue acquisition, execution, exit and cleanup separately. Track the remaining budget against one deadline, cancellation propagation, actual exit and return of locks and slots.
 
-## Reproduce and diagnose
+## Verification
 
-Resolve the requested revision, or the current default branch when unspecified, to a commit. Match the reported environment and caller. Preserve the user's working state and isolate untrusted code. If the requested environment is unavailable, disclose any substitute and leave the original requirement open.
-
-Record the revision, environment, minimal input, command, expected result, observed result and exit status. Separate a reproduced defect, a completed run without reproduction and a blocked run.
-
-For diagnosis, trace the failing input to the first broken contract and test the explanation against a working case. If a fix is requested, carry the fixture into [regression testing](../../rules/CODING.md#verification) and repeat the original reproduction.
+Record revision, environment, input, command, expected and observed effects and exit status. Distinguish reproduced, not reproduced and blocked. Investigation alone leaves source unchanged. For an authorized fix, first reproduce the expected failure on the old revision, then replay the original caller. Verify B survives, timely work succeeds, timeout leaves no resources behind and the next call completes.

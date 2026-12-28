@@ -1,14 +1,18 @@
 ---
 name: themis-resume-work
-description: Recover a specific interrupted task or handoff from prior decisions and live artifacts. Use for a progress brief, remaining work or continuation.
+description: "Report progress or resume a specific task after interruption, handoff, a disconnected stream or a stale thread handle."
 ---
 
-# Resume work
+## Anti-patterns
 
-Limit history to the named project and task. Start with the latest user decisions, corrections, cancellations and handoff. Use available task records and project memory as leads.
+Using a task ID as a thread ID, treating a broken stream as a stopped job or replaying work from an outdated handoff.
 
-Compare the recorded state with the actual artifacts, including uncommitted changes, open issues, PRs and checks where relevant. [Reuse evidence](../../rules/CODING.md#verification) only for matching revisions, inputs and conditions. Recheck the affected part when they differ. If delivery was uncertain, look for the existing effect before any retry.
+## Steps
 
-Give the last confirmed result, what changed since then, outstanding decisions and the next useful action. A progress question ends with this brief.
+1. Limit history to the requested task. Recover the latest user decisions, cancellations and permissions. Distinguish the environment, parent and child threads, task ID and run ID.
+2. Read missing pages from the last confirmed position. Check runtime and delivery status. Follow a live run through its existing handle. For a stale handle, find the run in the parent record. Do not send instructions to a finished run. Leave ambiguous matches unresolved and record when exhausted quota can recover.
+3. Compare revisions, inputs, uncommitted changes, artifacts, issues, PRs and receipts where relevant. Skip confirmed effects. Recheck only evidence invalidated by changed conditions. Stop here for a status request.
 
-For a continuation request, resume only the remaining authorized work. Respect later cancellations and scope changes. A handoff grants no permission to rebase, publish, close work or remove resources.
+## Verification
+
+Report the last confirmed result, changes since then, open decisions and next action. For a continuation request, execute only remaining authorized work and verify that no job, commit or message was duplicated. A handoff grants no additional permissions.

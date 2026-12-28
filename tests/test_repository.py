@@ -69,7 +69,10 @@ class RepositoryTests(unittest.TestCase):
         expected_routes = [(f"rules/{rule}.md", name) for rule, names in owners.items() for name in names]
         self.assertCountEqual(routes, expected_routes)
         expected = {f"skills/themis-{name}/SKILL.md" for _, name in expected_routes}
-        self.assertEqual({p for p in files if p.startswith("skills/")}, expected)
+        standalone = ("codebase-memory", "diagnose-command-pipeline", "recover-tool-call", "webapp-testing")
+        expected.update(f"skills/{name}/SKILL.md" for name in standalone)
+        resources = {"skills/webapp-testing/LICENSE.txt", "skills/webapp-testing/scripts/with_server.py"}
+        self.assertEqual({p for p in files if p.startswith("skills/")}, expected | resources)
         for path in sorted(expected):
             with self.subTest(skill=path):
                 source = (ROOT / path).read_text(encoding="utf-8")

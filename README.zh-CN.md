@@ -51,6 +51,12 @@ Read `~/.themis/SYSTEM.md` once before acting. Follow its conditional links with
 | [themis-resume-work](skills/themis-resume-work/SKILL.md) | 对照当前产物核实交接记录，汇报进度或继续任务。 |
 | [themis-reflect](skills/themis-reflect/SKILL.md) | 复盘反复出现的问题，隐去私有信息，再提出改进建议。 |
 | [themis-arena](skills/themis-arena/SKILL.md) | 按统一的试验预算比较候选方案。默认每个实现的每项确定性检查只跑一次。 |
+| [codebase-memory](skills/codebase-memory/SKILL.md) | 通过 codebase-memory MCP 服务追踪调用关系并核对索引覆盖。 |
+| [diagnose-command-pipeline](skills/diagnose-command-pipeline/SKILL.md) | 定位命令转义、输入和解析错误，避免重复写入。 |
+| [recover-tool-call](skills/recover-tool-call/SKILL.md) | 核实 API 调用的实际结果，再判断能否重试。 |
+| [webapp-testing](skills/webapp-testing/SKILL.md) | 使用 Python Playwright 检查本地网页交互与布局。 |
+
+webapp-testing 的说明改写自 Anthropic 的同名技能，附带其服务启动脚本和 [Apache 2.0 许可证](skills/webapp-testing/LICENSE.txt)。
 
 如果客户端只展示技能名，可以直接点名，例如 `$themis-interrogate 审查这个 PR 的 diff，看看有没有回归。` 如果 `codex features list` 中包含 `omit_skill_descriptions`，也可以用 `codex -c features.omit_skill_descriptions=false` 启动一次会话，让模型看到技能描述。
 

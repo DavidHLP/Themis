@@ -28,8 +28,16 @@
 !/skills/themis-resume-work/
 !/skills/themis-reflect/
 !/skills/themis-arena/
+!/skills/codebase-memory/
+!/skills/diagnose-command-pipeline/
+!/skills/recover-tool-call/
+!/skills/webapp-testing/
 /skills/*/*
 !/skills/*/SKILL.md
+!/skills/webapp-testing/LICENSE.txt
+!/skills/webapp-testing/scripts/
+/skills/webapp-testing/scripts/*
+!/skills/webapp-testing/scripts/with_server.py
 
 !/scripts/
 /scripts/*
