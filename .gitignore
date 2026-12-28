@@ -35,11 +35,13 @@
 /scripts/*
 !/scripts/run-lim
 !/scripts/check-grants
+!/scripts/check-worktree
 !/tests/
 /tests/*
 !/tests/test_run_lim.py
 !/tests/test_scope_protocol.py
 !/tests/test_repository.py
+!/tests/test_worktree.py
 !/tests/test_evaluation.py
 
 !/LICENSE

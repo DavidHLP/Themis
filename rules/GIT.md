@@ -2,7 +2,13 @@
 
 Use `themis-issue-investigate` for issue triage or reported defect diagnosis and `themis-pr-lifecycle` for PR status, CI monitoring, review feedback or delivery. Skip the latter for standalone code review.
 
-Confirm the actual repository, worktree, branch, HEAD, existing changes, upstream and remote before edits. Verify the account, owner, fork relationship and effective target before remote writes. Recheck after a rename, transfer or account change. Preserve user changes and stop overlapping writes if ownership is unclear.
+Before editing, locate the checkout for each target directory. Use the trusted [check-worktree](../scripts/check-worktree) with the directory as its argument when the root is unclear. In an isolated workspace pass `--boundary ROOT`. Only supply `--absent-before-sandbox DIR` for a canonical directory where the host verified that `.git` was absent before launch. The helper ignores only an empty read-only mount there.
+
+- `worktree` — use `git -C` at the returned root. Confirm the repository, branch, HEAD (possibly unborn), existing changes, upstream and remote.
+- `no_marker` — for loose files compare against the originals and run relevant checks. Do not initialize a repository to run the checklist.
+- `unverified` — resolve the ambiguity, including explicit Git settings or damaged metadata. Preserve diagnostics.
+
+Verify the account, owner, fork relationship and effective target before remote writes. Recheck after a rename, transfer or account change. Preserve user changes and stop overlapping writes if ownership is unclear.
 
 ## Issue triage
 
