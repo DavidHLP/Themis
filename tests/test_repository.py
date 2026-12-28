@@ -56,21 +56,22 @@ class RepositoryTests(unittest.TestCase):
 
     def test_optional_skills(self):
         owners = {
-            "CODING": ("verify-project", "interrogate", "arena", "resume-work"),
-            "GIT": ("issue-investigate", "pr-lifecycle"),
-            "TOOLS": ("reflect",),
+            "CODING": ("themis-verify-project", "themis-interrogate", "themis-arena",
+                       "themis-resume-work", "webapp-testing"),
+            "GIT": ("themis-issue-investigate", "themis-pr-lifecycle"),
+            "TOOLS": ("themis-reflect", "recover-tool-call", "diagnose-command-pipeline"),
         }
         files = public_files()
+        routed = {name for names in owners.values() for name in names}
         routes = []
         for path in files:
             if path.startswith("rules/") and path.endswith(".md"):
-                names = re.findall(r"`themis-([\w-]+)`", (ROOT / path).read_text())
-                routes.extend((path, name) for name in names)
+                names = re.findall(r"`([\w-]+)`", (ROOT / path).read_text())
+                routes.extend((path, name) for name in names if name in routed or name.startswith("themis-"))
         expected_routes = [(f"rules/{rule}.md", name) for rule, names in owners.items() for name in names]
         self.assertCountEqual(routes, expected_routes)
-        expected = {f"skills/themis-{name}/SKILL.md" for _, name in expected_routes}
-        standalone = ("codebase-memory", "diagnose-command-pipeline", "recover-tool-call", "webapp-testing")
-        expected.update(f"skills/{name}/SKILL.md" for name in standalone)
+        # The host's AGENTS.md routes codebase-memory separately.
+        expected = {f"skills/{name}/SKILL.md" for name in routed | {"codebase-memory"}}
         resources = {"skills/webapp-testing/LICENSE.txt", "skills/webapp-testing/scripts/with_server.py"}
         self.assertEqual({p for p in files if p.startswith("skills/")}, expected | resources)
         for path in sorted(expected):

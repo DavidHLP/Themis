@@ -2,6 +2,8 @@
 
 Use `themis-verify-project` for repeatable project acceptance, `themis-interrogate` for review of a single diff, PR or design, `themis-arena` for controlled comparisons and `themis-resume-work` for interrupted tasks.
 
+Use `webapp-testing` for local browser checks of user flows, interaction failures, focus or responsive layout. Skip it for code-only reviews and routine test commands.
+
 Trace the failing input from producer to consumer. Fix the shared owner so every caller benefits. Preserve validation, accessibility, data integrity, error handling and compatibility. Put reproducible constraints in tests, types or checks.
 
 ## Verification

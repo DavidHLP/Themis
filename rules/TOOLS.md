@@ -2,6 +2,10 @@
 
 Use `themis-reflect` for requested retrospectives on completed work or recurring corrections.
 
+Use `recover-tool-call` for rejected tool or API arguments, read limits, connection failures or timeouts. Prefer a dedicated workflow when available. Resolve uncertain writes before retrying or rerunning a pipeline.
+
+Use `diagnose-command-pipeline` when shell quoting, stdin, exit status or output parsing breaks a command pipeline. If the upstream write succeeded, reuse its receipt and isolate the failing stage.
+
 Use the active runtime's tool documentation and the project's toolchain. Execute locally unless the user assigns a remote environment. Keep credentials and live sessions on their original machine. Preserve tool discovery and project-scoped memory. Verify current behavior against source when indexes or records are stale or incomplete.
 
 Recover truncated instructions and raw evidence before acting. Use the authorized resource handle, record key and action name in their assigned fields. Satisfy prerequisites before retrying a blocked read. Before repeating a call with missing output, resume its session and verify the receipt. Stop on confirmed delivery.
