@@ -38,6 +38,18 @@ Use the checkout's absolute path for custom locations or clients without tilde e
 
 Start a fresh session outside this repository. Check the host's loaded sources for duplicate imports. Ask the client to report its shared root, whether it can read [the Git rules](rules/GIT.md) and which standing grants it recognizes, without making changes. Compare with your configuration.
 
+## Optional second opinions
+
+[Second opinions](rules/TOOLS.md#optional-second-opinions) are off by default. To enable them, replace the placeholders below in your personal instructions outside the shared block. The explicit rule reference covers design discussions even when no tools would otherwise be needed. Enable automatic resumption only if your channel supports it.
+
+```text
+For <tasks and environment>, read ~/.themis/rules/TOOLS.md (Optional second opinions).
+Consult <reviewer> only when <availability check> passes and sharing is authorized.
+If work can continue, send one question via <notification method> and keep working.
+If blocked, end with the question only when <completion event> notifies the reviewer
+and <reply mechanism> resumes the task. Otherwise continue independently or report the blocker.
+```
+
 ## Optional skills
 
 Choose the workflows you need. Keep the shared entry above unchanged. A skill adds no permissions and never requires running the others.
