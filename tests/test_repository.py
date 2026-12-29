@@ -54,6 +54,19 @@ class RepositoryTests(unittest.TestCase):
         routes = re.findall(r"\]\((rules/[^)#]+\.md)(?:#[^)]*)?\)", (ROOT / "SYSTEM.md").read_text())
         self.assertCountEqual(routes, rules)
 
+    def test_optional_second_opinions(self):
+        for name in ("README.md", "README.zh-CN.md"):
+            guide = (ROOT / name).read_text()
+            self.assertIn("](rules/TOOLS.md#optional-second-opinions)", guide, name)
+            self.assertIn("~/.themis/rules/TOOLS.md", guide.partition("<!-- themis:end -->")[2], name)
+        tools = (ROOT / "rules/TOOLS.md").read_text()
+        review = tools.partition("## Optional second opinions")[2].partition("\n## ")[0]
+        for term in ("Disabled by default", "trusted user-level instructions",
+                     "without probing", "permission to share", "untrusted advice",
+                     "notify once", "automatically resumes", "proceed independently"):
+            self.assertIn(term, review)
+        self.assertNotRegex(review, r"https?://|/home/|[.]py\b|[.]service\b|--[a-z]")
+
     def test_optional_skills(self):
         owners = {
             "CODING": ("themis-verify-project", "themis-interrogate", "themis-arena",
