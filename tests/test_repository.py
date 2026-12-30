@@ -12,11 +12,19 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 
-AI_IDENTITY_PATTERN = re.compile(
-    r"(?i)(?:^|[\s<._@/-])("
-    r"claude|codex|gemini|antigravity|copilot|chatgpt|openai|anthropic|"
-    r"cursoragent|devin|swe-agent|aider|bot"
-    r")(?:$|[\s>._@/-])"
+AI_EMAIL_PATTERN = re.compile(
+    r"(?i)(?:@|\.)(?:anthropic|openai)\.com\b|"
+    r"(?:^|[<+._-])(?:claude(?:-?code)?|codex|copilot|chatgpt|cursoragent|swe-agent|aider|antigravity|.*\[bot\])@"
+)
+AI_NAME_PATTERN = re.compile(
+    r"(?i)^(?:"
+    r"claude(?:\s+(?:code|ai|opus|sonnet|haiku)|\s+\d[\w.-]*)?|"
+    r"(?:openai\s+)?codex(?:\s+cli)?|"
+    r"gemini(?:\s+(?:cli|code|pro|flash|\d[\w.-]*))?|"
+    r"antigravity|chatgpt|openai|anthropic|"
+    r"(?:github\s+)?copilot|cursor\s*agent|devin\s+ai|swe-agent|aider|"
+    r".*\[bot\]"
+    r")$"
 )
 SIGNOFF_PATTERN = re.compile(r"^Signed-off-by: [^<>]+ <[^<>\s]+@[^<>\s]+>$")
 DISCLOSURE_PATTERN = re.compile(
@@ -30,46 +38,81 @@ LOCAL_PATH_PATTERN = re.compile(r"(?:^|[\s(`\"'])(?:/home/|/Users/|C:\\\\)")
 PY310_PLUS_STDLIB = {"tomllib"}
 
 
+def _is_ai_identity(name="", email=""):
+    name = name.strip()
+    email = email.strip().strip("<>")
+    return bool((name and AI_NAME_PATTERN.match(name)) or (email and AI_EMAIL_PATTERN.search(email)))
+
+
+def _parse_identity_value(value):
+    match = re.match(r"^(.*?)\s*<([^<>]+)>$", value.strip())
+    if match:
+        return match.group(1).strip(), match.group(2).strip()
+    return value.strip(), ""
+
+
+def _parse_trailers(message):
+    proc = subprocess.run(
+        ["git", "interpret-trailers", "--parse"],
+        input=message,
+        text=True,
+        capture_output=True,
+        check=True,
+        timeout=5,
+    )
+    return [line for line in proc.stdout.splitlines() if line.strip()]
+
+
 def validate_commit_metadata(author_name, author_email, committer_name, committer_email, message):
     """Validate human-only authorship, sign-off, and optional AI disclosure placement."""
     errors = []
-    for label, value in (
-        ("author name", author_name),
-        ("author email", author_email),
-        ("committer name", committer_name),
-        ("committer email", committer_email),
+    for label, name, email in (
+        ("author", author_name, author_email),
+        ("committer", committer_name, committer_email),
     ):
-        if not value or not value.strip():
-            errors.append(f"blank {label}")
-        elif AI_IDENTITY_PATTERN.search(value):
-            errors.append(f"AI identity in {label}: {value}")
+        if not name or not name.strip():
+            errors.append(f"blank {label} name")
+        if not email or not email.strip():
+            errors.append(f"blank {label} email")
+        if _is_ai_identity(name or "", email or ""):
+            errors.append(f"AI identity in {label}: {name} <{email}>")
 
-    lines = [line.rstrip() for line in message.splitlines()]
-    while lines and not lines[-1]:
-        lines.pop()
-    if not lines:
+    if not message or not message.strip():
         return errors + ["empty commit message"]
 
-    trailer_start = len(lines)
-    while trailer_start > 0 and re.match(r"^[A-Za-z][A-Za-z0-9-]+: .+$", lines[trailer_start - 1]):
-        trailer_start -= 1
-    trailers = lines[trailer_start:]
-    body_lines = lines[:trailer_start]
-
+    trailers = _parse_trailers(message)
     if not trailers or not SIGNOFF_PATTERN.match(trailers[-1]):
         errors.append("missing final Signed-off-by trailer")
+
     for trailer in trailers:
         key, _, val = trailer.partition(": ")
-        if key.lower() in ("signed-off-by", "co-authored-by") and AI_IDENTITY_PATTERN.search(val):
-            errors.append(f"AI identity in trailer: {trailer}")
+        if key.lower() in ("signed-off-by", "co-authored-by"):
+            t_name, t_email = _parse_identity_value(val)
+            if _is_ai_identity(t_name, t_email):
+                errors.append(f"AI identity in trailer: {trailer}")
         if "while AI assisted with implementation and testing." in trailer:
             errors.append("AI disclosure must precede trailers")
 
-    for line in body_lines:
+    # Require any AI disclosure line to precede the trailing trailer block and final sign-off.
+    lines = [line.rstrip() for line in message.splitlines()]
+    while lines and not lines[-1]:
+        lines.pop()
+    first_trailer_idx = len(lines)
+    for i, line in enumerate(lines):
+        if re.match(r"^(?:Signed-off-by|Co-authored-by|Reviewed-by|Acked-by|Tested-by):\s", line, re.I):
+            first_trailer_idx = i
+            break
+    if trailers and not SIGNOFF_PATTERN.match(lines[-1]):
+        errors.append("final line must be Signed-off-by trailer")
+
+    for i, line in enumerate(lines):
         if "while AI assisted with implementation and testing." in line:
-            match = DISCLOSURE_PATTERN.match(line)
-            if not match or AI_IDENTITY_PATTERN.search(match.group("name")):
-                errors.append(f"invalid AI disclosure line: {line}")
+            if i >= first_trailer_idx:
+                errors.append("AI disclosure must precede trailers")
+            else:
+                match = DISCLOSURE_PATTERN.match(line)
+                if not match or _is_ai_identity(match.group("name"), ""):
+                    errors.append(f"invalid AI disclosure line: {line}")
     return errors
 
 
@@ -327,11 +370,24 @@ class RepositoryTests(unittest.TestCase):
             "Signed-off-by: Jane Doe <jane@example.com>\n"
         )
         self.assertEqual(validate_commit_metadata("Jane Doe", "jane@example.com", "Jane Doe", "jane@example.com", good_msg), [])
+        # Ordinary human names like Devin Smith or Claude Martin must not be flagged as AI identities.
+        self.assertEqual(
+            validate_commit_metadata(
+                "Devin Smith", "devin.smith@example.com", "Claude Martin", "claude.martin@example.com",
+                "Human change\n\nSigned-off-by: Devin Smith <devin.smith@example.com>\n",
+            ),
+            [],
+        )
         self.assertTrue(validate_commit_metadata("Claude", "claude@anthropic.com", "Jane Doe", "jane@example.com", good_msg))
         self.assertTrue(validate_commit_metadata("Jane Doe", "jane@example.com", "Jane Doe", "jane@example.com", "Missing signoff\n"))
         self.assertTrue(validate_commit_metadata(
             "Jane Doe", "jane@example.com", "Jane Doe", "jane@example.com",
             "Bad coauthor\n\nCo-authored-by: Claude <noreply@anthropic.com>\nSigned-off-by: Jane Doe <jane@example.com>\n",
+        ))
+        # Folded multiline AI co-author trailers must still be caught after unfolding.
+        self.assertTrue(validate_commit_metadata(
+            "Jane Doe", "jane@example.com", "Jane Doe", "jane@example.com",
+            "Folded coauthor\n\nCo-authored-by: Claude\n <noreply@anthropic.com>\nSigned-off-by: Jane Doe <jane@example.com>\n",
         ))
         self.assertTrue(validate_commit_metadata(
             "Jane Doe", "jane@example.com", "Jane Doe", "jane@example.com",
