@@ -32,15 +32,25 @@ Read `~/.themis/SYSTEM.md` once before acting. Follow its conditional links with
 <!-- themis:end -->
 ```
 
-Use the checkout's absolute path for custom locations or clients without tilde expansion. With a native import, retain the checkout path alongside it so relative rules can be located. Keep personal settings outside the block.
+Use the checkout's absolute path for custom locations or clients without tilde expansion. With a native import, retain the checkout path alongside it so relative rules can be located. Put shared personal rules in `USER.local.md` (see [Optional personal rules](#personal-rules)) and client-specific settings outside the block.
 
 ### Verify the setup
 
-Start a fresh session outside this repository. Check the host's loaded sources for duplicate imports. Ask the client to report its shared root, whether it can read [the Git rules](rules/GIT.md) and which standing grants it recognizes, without making changes. Compare with your configuration.
+Start a fresh session outside this repository. Check the host's loaded sources for duplicate imports. Ask the client to report its shared root, whether it can read [the Git rules](rules/GIT.md), whether it loaded `USER.local.md` (if created) and which standing grants it recognizes, without making changes. Compare with your configuration.
+
+<a name="personal-rules"></a>
+
+## Optional personal rules
+
+To share personal user-level rules across all projects and clients without duplicating them in every client entry, create `USER.local.md` beside `SYSTEM.md` in the trusted checkout. Never commit it; `.gitignore` ignores it by default.
+
+Use `USER.local.md` for personal preferences, workflow conventions, optional feature toggles (such as second opinions) or conditional pointers to other local untracked files under `rules/` (for example `rules/*.local.md`). Keep it an untracked regular file you own with owner-only write permissions (for example `chmod 600 USER.local.md`), free of symlinks.
+
+`USER.local.md` is read only from the trusted checkout, never from a project repository, and is skipped silently when absent. It confers no standing grants (use [Optional standing authorization](#standing-authorization) instead) and cannot weaken core safeguards in `SYSTEM.md`. Keep client-specific settings outside the shared block in that client's entry file.
 
 ## Optional second opinions
 
-[Second opinions](rules/TOOLS.md#optional-second-opinions) are off by default. To enable them, replace the placeholders below in your personal instructions outside the shared block. The explicit rule reference covers design discussions even when no tools would otherwise be needed. Enable automatic resumption only if your channel supports it.
+[Second opinions](rules/TOOLS.md#optional-second-opinions) are off by default. To enable them, replace the placeholders below in `USER.local.md` (shared across clients) or in your personal instructions outside the shared block. The explicit rule reference covers design discussions even when no tools would otherwise be needed. Enable automatic resumption only if your channel supports it.
 
 ```text
 For <tasks and environment>, read ~/.themis/rules/TOOLS.md (Optional second opinions).
@@ -99,6 +109,6 @@ On other platforms or without the checker, verify the record is a regular file y
 
 ## Updates and migration
 
-Back up your entry before moving it. Run `git pull --ff-only` in the trusted checkout. Existing pointers to `SYSTEM.md` still work. Replace direct imports of retired guides with this entry. For older `myworkflow` setups, keep the existing markers and replace only their contents. Remove duplicate imports. If the checkout moved, relocate any opted-in record, recheck it and [verify the setup](#verify-the-setup). Restore the backup if loading fails.
+Back up your entry before moving it. Run `git pull --ff-only` in the trusted checkout. Existing pointers to `SYSTEM.md` still work. Replace direct imports of retired guides with this entry. For older `myworkflow` setups, keep the existing markers and replace only their contents. Remove duplicate imports. If the checkout moved, relocate `USER.local.md` (and any local rule files) as well as any opted-in authorization record, recheck grants and [verify the setup](#verify-the-setup). Restore the backup if loading fails.
 
 For changes here, run `python3 -B -m unittest discover -s tests` on Linux. Live workload controls require a [compatible host](rules/PERFORMANCE.md#launch-a-cpu-only-job).
