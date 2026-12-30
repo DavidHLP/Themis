@@ -8,6 +8,28 @@ import stat
 import subprocess
 
 
+def _is_canonical_raw_path(raw):
+    text = os.fspath(raw)
+    if not text or not os.path.isabs(text) or "//" in text:
+        return False
+    if text != "/" and text.endswith("/"):
+        return False
+    parts = text.split("/")
+    if "." in parts or ".." in parts:
+        return False
+    try:
+        return os.path.realpath(text) == text and Path(text).resolve(strict=True) == Path(text)
+    except OSError:
+        return False
+
+
+def _regular_file(path):
+    try:
+        return stat.S_ISREG(path.lstat().st_mode)
+    except OSError:
+        return False
+
+
 def inspect_checkout(directory, absent, boundary=None):
     unknown = {"state": "unverified"}
     try:
@@ -16,8 +38,10 @@ def inspect_checkout(directory, absent, boundary=None):
         if not target.is_dir() or not target.is_relative_to(limit):
             return unknown
         if any(key in os.environ for key in ("GIT_DIR", "GIT_WORK_TREE", "GIT_COMMON_DIR",
-                                             "GIT_CEILING_DIRECTORIES")):
+                                             "GIT_CEILING_DIRECTORIES",
+                                             "GIT_CONFIG_PARAMETERS", "GIT_CONFIG_COUNT")):
             return unknown
+        canonical_absent = {Path(os.fspath(p)) for p in absent if _is_canonical_raw_path(p)}
 
         for parent in (target, *target.parents):
             marker = parent / ".git"
@@ -26,9 +50,9 @@ def inspect_checkout(directory, absent, boundary=None):
             except FileNotFoundError:
                 mode = None
             # Only the trusted launcher knows which markers were absent before mounting.
-            if mode is not None and not (parent in absent and stat.S_ISDIR(mode) and marker.is_mount()
+            if mode is not None and not (parent in canonical_absent and stat.S_ISDIR(mode) and marker.is_mount()
                                          and os.statvfs(marker).f_flag & os.ST_RDONLY and not any(marker.iterdir())):
-                if not (stat.S_ISREG(mode) or stat.S_ISDIR(mode) and (marker / "HEAD").is_file()):
+                if not (stat.S_ISREG(mode) or stat.S_ISDIR(mode) and _regular_file(marker / "HEAD")):
                     return unknown
                 result = subprocess.run(["git", "--no-optional-locks", "rev-parse", "--show-toplevel"],
                                         cwd=parent, stdin=subprocess.DEVNULL,
@@ -46,7 +70,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("directory", type=Path)
     parser.add_argument("--boundary", type=Path, help="stop at the isolated workspace root, inclusive")
-    parser.add_argument("--absent-before-sandbox", type=Path, action="append", default=[],
+    parser.add_argument("--absent-before-sandbox", action="append", default=[],
                         help="canonical directory where the host verified .git was absent before launch")
     args = parser.parse_args()
     result = inspect_checkout(args.directory, set(args.absent_before_sandbox), args.boundary)

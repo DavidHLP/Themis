@@ -27,7 +27,7 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-      - name: Check PR whitespace and sign-offs
+      - name: Check PR whitespace, authorship, and sign-offs
         if: github.event_name == 'pull_request'
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
@@ -35,14 +35,27 @@ jobs:
         shell: bash
         run: |
           git diff --check "$BASE...$HEAD"
-          commits=$(git rev-list --no-merges "$BASE..$HEAD")
-          for commit in $commits; do
-            if ! git show -s --format=%B "$commit" | git interpret-trailers --parse |
-              tail -n 1 | grep -Eq '^Signed-off-by: [^<>]+ <[^<>[:space:]]+@[^<>[:space:]]+>$'; then
-              echo "::error::Missing final Signed-off-by trailer on $commit"
-              exit 1
-            fi
-          done
+          python3 -B - <<'PY'
+          import os, runpy, subprocess, sys
+          mod = runpy.run_path("tests/test_repository.py")
+          validate = mod["validate_commit_metadata"]
+          commits = subprocess.check_output(
+              ["git", "rev-list", "--no-merges", f"{os.environ['BASE']}..{os.environ['HEAD']}"],
+              text=True,
+          ).splitlines()
+          failed = False
+          for sha in commits:
+              meta = subprocess.check_output(
+                  ["git", "show", "-s", "--format=%an%x00%ae%x00%cn%x00%ce%x00%B", sha],
+                  text=True,
+              )
+              an, ae, cn, ce, body = meta.split("\0", 4)
+              errors = validate(an, ae, cn, ce, body)
+              if errors:
+                  print(f"::error::Commit {sha} failed policy checks: {'; '.join(errors)}")
+                  failed = True
+          sys.exit(1 if failed else 0)
+          PY
       - uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0
         with:
           args: --offline --include-fragments --no-progress './**/*.md'

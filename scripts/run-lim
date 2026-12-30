@@ -484,7 +484,7 @@ def main(args):
     container = subprocess.run(["/usr/bin/systemd-detect-virt", "--quiet", "--container"], check=False)
     if container.returncode != 1:
         raise Deferred("run this launcher directly on the workstation with a user systemd manager")
-    for name in ("bwrap", "nice"):
+    for name in ("bwrap", "nice", "systemd-run"):
         if not os.access(f"/usr/bin/{name}", os.X_OK):
             raise Deferred(f"/usr/bin/{name} is required")
     cap, _ = host_resources()
