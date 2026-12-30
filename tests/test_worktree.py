@@ -65,3 +65,41 @@ class WorktreeTests(unittest.TestCase):
             fs.return_value.f_flag = os.ST_RDONLY
             (marker / "partial").touch()
             self.assertEqual(probe(self.root, {self.root})["state"], "unverified")
+
+    @unittest.skipUnless(hasattr(os, "statvfs"), "requires mount flags")
+    def test_absent_placeholder_rejects_lexical_and_symlink_aliases(self):
+        probe = runpy.run_path(str(CHECK))["inspect_checkout"]
+        place = self.root / "place"
+        place.mkdir()
+        (place / ".git").mkdir()
+        alias = self.root / "alias"
+        alias.symlink_to(place)
+        with patch.dict(os.environ, self.env, clear=True), patch.object(Path, "is_mount", return_value=True), \
+                patch("os.statvfs") as fs:
+            fs.return_value.f_flag = os.ST_RDONLY
+            for bad in (f"{self.root}/./place", f"{self.root}//place", f"{place}/",
+                        "place", str(alias), alias):
+                with self.subTest(bad=bad):
+                    self.assertEqual(probe(place, {bad})["state"], "unverified")
+            self.assertEqual(probe(place, {str(place)})["state"], "no_marker")
+
+    def test_config_override_env_and_symlinked_head_rejected_before_git(self):
+        repo = self.root / "repo"
+        subprocess.run(["git", "init", "-q", "--template=", str(repo)], check=True, env=self.env, timeout=10)
+        # Complete valid GIT_CONFIG_COUNT override must be rejected by check-worktree, not just Git.
+        self.check(repo, "unverified", GIT_CONFIG_COUNT="1", GIT_CONFIG_KEY_0="user.name", GIT_CONFIG_VALUE_0="x")
+        self.check(repo, "unverified", GIT_CONFIG_PARAMETERS="'user.name=x'")
+        self.check(repo, "worktree")
+
+        # Symlinked .git/HEAD must be rejected by lstat before invoking git.
+        target_head = self.root / "real_HEAD"
+        (repo / ".git/HEAD").rename(target_head)
+        (repo / ".git/HEAD").symlink_to(target_head)
+        marker_log = self.root / "git_called"
+        stub_dir = self.root / "bin"
+        stub_dir.mkdir()
+        stub_git = stub_dir / "git"
+        stub_git.write_text(f"#!/bin/sh\necho called > {str(marker_log)!r}\necho {str(repo)!r}\n")
+        stub_git.chmod(0o755)
+        self.check(repo, "unverified", PATH=str(stub_dir))
+        self.assertFalse(marker_log.exists(), "git must not be invoked when .git/HEAD is a symlink")

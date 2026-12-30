@@ -12,6 +12,131 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 
+AI_EMAIL_PATTERN = re.compile(
+    r"(?i)(?:@|\.)(?:anthropic|openai)\.com\b|"
+    r"(?:^|[<+._-])(?:claude(?:-?code)?|codex|copilot|chatgpt|cursoragent|swe-agent|aider|antigravity|.*\[bot\])@"
+)
+AI_NAME_PATTERN = re.compile(
+    r"(?i)^(?:"
+    r"claude(?:\s+(?:code|ai|opus|sonnet|haiku)|\s+\d[\w.-]*)?|"
+    r"(?:openai\s+)?codex(?:\s+cli)?|"
+    r"gemini(?:\s+(?:cli|code|pro|flash|\d[\w.-]*))?|"
+    r"antigravity|chatgpt|openai|anthropic|"
+    r"(?:github\s+)?copilot|cursor\s*agent|devin\s+ai|swe-agent|aider|"
+    r".*\[bot\]"
+    r")$"
+)
+SIGNOFF_PATTERN = re.compile(r"^Signed-off-by: [^<>]+ <[^<>\s]+@[^<>\s]+>$")
+DISCLOSURE_PATTERN = re.compile(
+    r"^(?P<name>\S.*?) defined the requirements, shaped the design, and made key decisions, "
+    r"while AI assisted with implementation and testing\.$"
+)
+SECRET_PATTERN = re.compile(
+    r"-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----|gh[pousr]_[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16}|sk-[A-Za-z0-9]{20,}"
+)
+LOCAL_PATH_PATTERN = re.compile(r"(?:^|[\s(`\"'])(?:/home/|/Users/|C:\\\\)")
+PY310_PLUS_STDLIB = {"tomllib"}
+
+
+def _is_ai_identity(name="", email=""):
+    name = name.strip()
+    email = email.strip().strip("<>")
+    return bool((name and AI_NAME_PATTERN.match(name)) or (email and AI_EMAIL_PATTERN.search(email)))
+
+
+def _parse_identity_value(value):
+    match = re.match(r"^(.*?)\s*<([^<>]+)>$", value.strip())
+    if match:
+        return match.group(1).strip(), match.group(2).strip()
+    return value.strip(), ""
+
+
+def _parse_trailers(message):
+    proc = subprocess.run(
+        ["git", "interpret-trailers", "--parse"],
+        input=message,
+        text=True,
+        capture_output=True,
+        check=True,
+        timeout=5,
+    )
+    return [line for line in proc.stdout.splitlines() if line.strip()]
+
+
+def validate_commit_metadata(author_name, author_email, committer_name, committer_email, message):
+    """Validate human-only authorship, sign-off, and optional AI disclosure placement."""
+    errors = []
+    for label, name, email in (
+        ("author", author_name, author_email),
+        ("committer", committer_name, committer_email),
+    ):
+        if not name or not name.strip():
+            errors.append(f"blank {label} name")
+        if not email or not email.strip():
+            errors.append(f"blank {label} email")
+        if _is_ai_identity(name or "", email or ""):
+            errors.append(f"AI identity in {label}: {name} <{email}>")
+
+    if not message or not message.strip():
+        return errors + ["empty commit message"]
+
+    trailers = _parse_trailers(message)
+    if not trailers or not SIGNOFF_PATTERN.match(trailers[-1]):
+        errors.append("missing final Signed-off-by trailer")
+
+    for trailer in trailers:
+        key, _, val = trailer.partition(": ")
+        if key.lower() in ("signed-off-by", "co-authored-by"):
+            t_name, t_email = _parse_identity_value(val)
+            if _is_ai_identity(t_name, t_email):
+                errors.append(f"AI identity in trailer: {trailer}")
+        if "while AI assisted with implementation and testing." in trailer:
+            errors.append("AI disclosure must precede trailers")
+
+    # Require any AI disclosure line to precede the trailing trailer block and final sign-off.
+    lines = [line.rstrip() for line in message.splitlines()]
+    while lines and not lines[-1]:
+        lines.pop()
+    first_trailer_idx = len(lines)
+    for i, line in enumerate(lines):
+        if re.match(r"^(?:Signed-off-by|Co-authored-by|Reviewed-by|Acked-by|Tested-by):\s", line, re.I):
+            first_trailer_idx = i
+            break
+    if trailers and not SIGNOFF_PATTERN.match(lines[-1]):
+        errors.append("final line must be Signed-off-by trailer")
+
+    for i, line in enumerate(lines):
+        if "while AI assisted with implementation and testing." in line:
+            if i >= first_trailer_idx:
+                errors.append("AI disclosure must precede trailers")
+            else:
+                match = DISCLOSURE_PATTERN.match(line)
+                if not match or _is_ai_identity(match.group("name"), ""):
+                    errors.append(f"invalid AI disclosure line: {line}")
+    return errors
+
+
+def markdown_anchors(text):
+    anchors = set(re.findall(r'<a\s+name="([^"]+)"', text))
+    in_code = False
+    counts = {}
+    for line in text.splitlines():
+        if line.strip().startswith("```"):
+            in_code = not in_code
+            continue
+        if in_code:
+            continue
+        m = re.match(r"^#{1,6}\s+(.+?)\s*$", line)
+        if not m:
+            continue
+        heading = re.sub(r"`([^`]*)`", r"\1", m.group(1))
+        heading = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", heading)
+        slug = re.sub(r"[^\w\s-]", "", heading.lower()).strip().replace(" ", "-")
+        seen = counts.get(slug, 0)
+        counts[slug] = seen + 1
+        anchors.add(slug if seen == 0 else f"{slug}-{seen}")
+    return anchors
+
 
 def public_files():
     files = subprocess.check_output(
@@ -53,6 +178,20 @@ class RepositoryTests(unittest.TestCase):
         rules = {p for p in public_files() if p.startswith("rules/") and p.endswith(".md")}
         routes = re.findall(r"\]\((rules/[^)#]+\.md)(?:#[^)]*)?\)", (ROOT / "SYSTEM.md").read_text())
         self.assertCountEqual(routes, rules)
+
+    def test_pruned_instruction_budgets(self):
+        # Prevent deleted dead prose from creeping back into ablation-tested files.
+        budgets = {
+            "AGENTS.md": 210,
+            "SYSTEM.md": 3600,
+            "rules/CODING.md": 1600,
+            "rules/GIT.md": 2900,
+            "rules/PERFORMANCE.md": 1400,
+            "skills/codebase-memory/SKILL.md": 1500,
+        }
+        for rel, limit in budgets.items():
+            with self.subTest(file=rel):
+                self.assertLessEqual((ROOT / rel).stat().st_size, limit)
 
     def test_optional_second_opinions(self):
         for name in ("README.md", "README.zh-CN.md"):
@@ -114,6 +253,19 @@ class RepositoryTests(unittest.TestCase):
         for url in ("https://artificialanalysis.ai/", "https://arena.ai/leaderboard", "https://slopalytics.com/"):
             self.assertIn(url, links)
 
+    def test_subagent_denylist_not_recommended(self):
+        text = (ROOT / "rules/SUBAGENTS.md").read_text(encoding="utf-8")
+        excluded = set()
+        for line in text.splitlines():
+            if line.startswith("Exclude "):
+                excluded.update(re.findall(r"`([^`]+)`", line))
+        recommended = set(re.findall(r"^\| *[^|\n]+\| *`([^`\n]+)` *\|", text, re.MULTILINE))
+        recommended.update(re.findall(r"^- `([^`]+)` +\S", text, re.MULTILINE))
+        self.assertTrue(excluded)
+        for bad in excluded:
+            for rec in recommended:
+                self.assertNotIn(bad, rec)
+
     def test_standing_grant_names(self):
         grants = runpy.run_path(str(ROOT / "scripts/check-grants"))["GRANTS"]
         names = re.findall(r"`([\w-]+-v\d+)`", (ROOT / "SYSTEM.md").read_text())
@@ -124,9 +276,124 @@ class RepositoryTests(unittest.TestCase):
         ignored = subprocess.run(["git", "check-ignore", "--no-index", "-z", "--stdin"],
                                  cwd=ROOT, input=files, stdout=subprocess.PIPE)
         self.assertEqual(ignored.returncode, 1, ignored.stdout)
-        for name in ("AUTHORIZATION.local.md", ".env", "rules/private.md", "tests/private.py",
+        for name in ("AUTHORIZATION.local.md", "CUSTOMER_PROFILE.md", ".env", "rules/private.md", "tests/private.py",
                      "skills/themis-private/SKILL.md", "skills/themis-arena/notes.md"):
             subprocess.run(["git", "check-ignore", "--quiet", "--no-index", name], cwd=ROOT, check=True)
+
+    def test_python_39_and_script_hygiene(self):
+        py_files = [
+            p for p in public_files()
+            if p.endswith(".py") or (p.startswith("scripts/") and (ROOT / p).is_file())
+        ]
+        stdlib = getattr(sys, "stdlib_module_names", None)
+        for rel in py_files:
+            path = ROOT / rel
+            source = path.read_text(encoding="utf-8")
+            with self.subTest(file=rel):
+                tree = ast.parse(source, filename=rel)
+                has_future_annotations = any(
+                    isinstance(node, ast.ImportFrom) and node.module == "__future__"
+                    and any(alias.name == "annotations" for alias in node.names)
+                    for node in tree.body
+                )
+                for node in ast.walk(tree):
+                    self.assertNotEqual(type(node).__name__, "Match", "Python 3.10+ match statement")
+                    if not has_future_annotations and isinstance(node, ast.arg) and node.annotation is not None:
+                        for sub in ast.walk(node.annotation):
+                            if isinstance(sub, ast.BinOp) and isinstance(sub.op, ast.BitOr):
+                                self.fail("Python 3.10+ union type annotation without future annotations")
+                if rel.startswith("scripts/"):
+                    self.assertTrue(source.startswith("#!") and "python3" in source.splitlines()[0])
+                    self.assertTrue(os.stat(path).st_mode & 0o111, "script must be executable")
+                    if stdlib is not None:
+                        for node in ast.walk(tree):
+                            if isinstance(node, ast.Import):
+                                mods = [alias.name.split(".")[0] for alias in node.names]
+                            elif isinstance(node, ast.ImportFrom) and node.module:
+                                mods = [node.module.split(".")[0]]
+                            else:
+                                mods = []
+                            for mod in mods:
+                                self.assertIn(mod, stdlib, f"non-stdlib import {mod}")
+                                self.assertNotIn(mod, PY310_PLUS_STDLIB, f"Python 3.10+ stdlib {mod}")
+                    if "argparse" in source:
+                        help_run = subprocess.run([sys.executable, "-B", str(path), "--help"],
+                                                  capture_output=True, text=True, timeout=5)
+                        self.assertEqual(help_run.returncode, 0, help_run.stderr)
+
+    def test_markdown_hygiene_links_and_privacy(self):
+        tracked = set(public_files())
+        md_files = sorted(p for p in tracked if p.endswith(".md"))
+        anchor_cache = {p: markdown_anchors((ROOT / p).read_text(encoding="utf-8")) for p in md_files}
+        for rel in md_files:
+            text = (ROOT / rel).read_text(encoding="utf-8")
+            with self.subTest(file=rel):
+                self.assertNotIn("\r", text)
+                self.assertTrue(text.endswith("\n"))
+                for lineno, line in enumerate(text.splitlines(), 1):
+                    self.assertEqual(line, line.rstrip(" \t"), f"trailing whitespace on line {lineno}")
+                self.assertIsNone(SECRET_PATTERN.search(text), "possible secret literal")
+                self.assertIsNone(LOCAL_PATH_PATTERN.search(text), "local absolute user path")
+                in_code = False
+                for line in text.splitlines():
+                    if line.strip().startswith("```"):
+                        in_code = not in_code
+                        continue
+                    if in_code:
+                        continue
+                    for target in re.findall(r"\]\(([^)\s]+)\)", line):
+                        if re.match(r"^(?:https?://|mailto:)", target):
+                            continue
+                        file_part, _, frag = target.partition("#")
+                        dest = (ROOT / rel).parent / file_part if file_part else (ROOT / rel)
+                        dest_rel = os.path.relpath(dest.resolve(), ROOT.resolve())
+                        self.assertIn(dest_rel, tracked, f"broken link {target}")
+                        if frag and dest_rel in anchor_cache:
+                            self.assertIn(frag.lower(), anchor_cache[dest_rel], f"missing anchor {target}")
+
+        if {"README.md", "README.zh-CN.md"} <= tracked:
+            local_links = {}
+            for name in ("README.md", "README.zh-CN.md"):
+                text = (ROOT / name).read_text(encoding="utf-8")
+                local_links[name] = {
+                    t.partition("#")[0]
+                    for t in re.findall(r"\]\(([^)\s]+)\)", text)
+                    if not re.match(r"^(?:https?://|mailto:)", t) and t.partition("#")[0] not in ("", "README.md", "README.zh-CN.md")
+                }
+            self.assertEqual(local_links["README.md"], local_links["README.zh-CN.md"])
+
+    def test_commit_policy_validator(self):
+        good_msg = (
+            "Prune redundant prose\n\n"
+            "Jane Doe defined the requirements, shaped the design, and made key decisions, "
+            "while AI assisted with implementation and testing.\n\n"
+            "Signed-off-by: Jane Doe <jane@example.com>\n"
+        )
+        self.assertEqual(validate_commit_metadata("Jane Doe", "jane@example.com", "Jane Doe", "jane@example.com", good_msg), [])
+        # Ordinary human names like Devin Smith or Claude Martin must not be flagged as AI identities.
+        self.assertEqual(
+            validate_commit_metadata(
+                "Devin Smith", "devin.smith@example.com", "Claude Martin", "claude.martin@example.com",
+                "Human change\n\nSigned-off-by: Devin Smith <devin.smith@example.com>\n",
+            ),
+            [],
+        )
+        self.assertTrue(validate_commit_metadata("Claude", "claude@anthropic.com", "Jane Doe", "jane@example.com", good_msg))
+        self.assertTrue(validate_commit_metadata("Jane Doe", "jane@example.com", "Jane Doe", "jane@example.com", "Missing signoff\n"))
+        self.assertTrue(validate_commit_metadata(
+            "Jane Doe", "jane@example.com", "Jane Doe", "jane@example.com",
+            "Bad coauthor\n\nCo-authored-by: Claude <noreply@anthropic.com>\nSigned-off-by: Jane Doe <jane@example.com>\n",
+        ))
+        # Folded multiline AI co-author trailers must still be caught after unfolding.
+        self.assertTrue(validate_commit_metadata(
+            "Jane Doe", "jane@example.com", "Jane Doe", "jane@example.com",
+            "Folded coauthor\n\nCo-authored-by: Claude\n <noreply@anthropic.com>\nSigned-off-by: Jane Doe <jane@example.com>\n",
+        ))
+        self.assertTrue(validate_commit_metadata(
+            "Jane Doe", "jane@example.com", "Jane Doe", "jane@example.com",
+            "Bad disclosure\n\nSigned-off-by: Jane Doe <jane@example.com>\n"
+            "Jane Doe defined the requirements, shaped the design, and made key decisions, while AI assisted with implementation and testing.\n",
+        ))
 
 
 class GrantTests(unittest.TestCase):

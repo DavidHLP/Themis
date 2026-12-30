@@ -613,6 +613,15 @@ class GuardTests(unittest.TestCase):
             (2, b"run-lim: stopping workload: package sensor set changed\n"), (123, b"1"),
         ])
 
+    def test_missing_systemd_run_defers_instead_of_software_error(self):
+        with ExitStack() as stack:
+            stack.enter_context(patch.object(run_lim.os, "geteuid", return_value=max(1, os.geteuid())))
+            stack.enter_context(patch.object(run_lim.subprocess, "run", return_value=subprocess.CompletedProcess([], 1)))
+            stack.enter_context(patch.object(run_lim.os, "access", side_effect=lambda p, m: p != "/usr/bin/systemd-run"))
+            stack.enter_context(patch.object(run_lim, "run_scope", side_effect=AssertionError("scope should not launch")))
+            with self.assertRaisesRegex(run_lim.Deferred, "/usr/bin/systemd-run is required"):
+                run_lim.main(["--single-worker", "--", "/usr/bin/true"])
+
 
 if __name__ == "__main__":
     unittest.main()
