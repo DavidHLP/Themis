@@ -183,7 +183,7 @@ class RepositoryTests(unittest.TestCase):
         # Prevent deleted dead prose from creeping back into ablation-tested files.
         budgets = {
             "AGENTS.md": 210,
-            "SYSTEM.md": 3600,
+            "SYSTEM.md": 3850,
             "rules/CODING.md": 1600,
             "rules/GIT.md": 2900,
             "rules/PERFORMANCE.md": 1400,
@@ -192,6 +192,19 @@ class RepositoryTests(unittest.TestCase):
         for rel, limit in budgets.items():
             with self.subTest(file=rel):
                 self.assertLessEqual((ROOT / rel).stat().st_size, limit)
+
+    def test_optional_personal_rules(self):
+        system = (ROOT / "SYSTEM.md").read_text(encoding="utf-8")
+        for term in ("`USER.local.md`", "trusted checkout", "](README.md#personal-rules)",
+                     "skip silently if absent", "no standing permissions", "cannot weaken safeguards"):
+            self.assertIn(term, system)
+        for name in ("README.md", "README.zh-CN.md"):
+            guide = (ROOT / name).read_text(encoding="utf-8")
+            self.assertIn('<a name="personal-rules"></a>', guide, name)
+            after_entry = guide.partition("<!-- themis:end -->")[2]
+            self.assertIn("`USER.local.md`", after_entry, name)
+            self.assertIn("](#personal-rules)", after_entry, name)
+            self.assertIn("](#standing-authorization)", after_entry, name)
 
     def test_optional_second_opinions(self):
         for name in ("README.md", "README.zh-CN.md"):
@@ -276,7 +289,8 @@ class RepositoryTests(unittest.TestCase):
         ignored = subprocess.run(["git", "check-ignore", "--no-index", "-z", "--stdin"],
                                  cwd=ROOT, input=files, stdout=subprocess.PIPE)
         self.assertEqual(ignored.returncode, 1, ignored.stdout)
-        for name in ("AUTHORIZATION.local.md", "CUSTOMER_PROFILE.md", ".env", "rules/private.md", "tests/private.py",
+        for name in ("AUTHORIZATION.local.md", "USER.local.md", "CUSTOMER_PROFILE.md", ".env",
+                     "rules/private.md", "rules/USER.local.md", "tests/private.py",
                      "skills/themis-private/SKILL.md", "skills/themis-arena/notes.md"):
             subprocess.run(["git", "check-ignore", "--quiet", "--no-index", name], cwd=ROOT, check=True)
 
