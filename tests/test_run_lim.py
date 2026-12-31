@@ -623,5 +623,393 @@ class GuardTests(unittest.TestCase):
                 run_lim.main(["--single-worker", "--", "/usr/bin/true"])
 
 
+class ThermalAndResourceTests(unittest.TestCase):
+    def setUp(self):
+        self.stack = ExitStack()
+        self.addCleanup(self.stack.close)
+        self.temp = Path(self.stack.enter_context(tempfile.TemporaryDirectory()))
+        self.hwmon = self.temp / "hwmon"
+        self.cpu = self.temp / "cpu"
+        self.hwmon.mkdir()
+        self.cpu.mkdir()
+        self.stack.enter_context(patch.object(run_lim, "HWMON", self.hwmon))
+        self.stack.enter_context(patch.object(run_lim, "CPU", self.cpu))
+
+    def _add_hwmon(self, index, driver, sensors):
+        node = self.hwmon / f"hwmon{index}"
+        node.mkdir()
+        (node / "name").write_text(f"{driver}\n", encoding="ascii")
+        for idx, (label, value) in enumerate(sensors, 1):
+            (node / f"temp{idx}_label").write_text(f"{label}\n", encoding="ascii")
+            (node / f"temp{idx}_input").write_text(f"{value}\n", encoding="ascii")
+        return node
+
+    def test_thermal_sample_coretemp_packages_and_throttle_counters(self):
+        self._add_hwmon(0, "nvme", [("Composite", 41000)])
+        core = self._add_hwmon(1, "coretemp", [
+            ("Package id 0", 62000), ("Core 0", 60000), ("Package id 1", 65000),
+        ])
+        throttle = self.cpu / "cpu0" / "thermal_throttle"
+        throttle.mkdir(parents=True)
+        pkg_count = throttle / "package_throttle_count"
+        core_count = throttle / "core_throttle_count"
+        pkg_count.write_text("3\n", encoding="ascii")
+        core_count.write_text("7\n", encoding="ascii")
+
+        temps, counters = run_lim.thermal_sample()
+        self.assertEqual(temps, {core / "temp1_label": 62000, core / "temp3_label": 65000})
+        self.assertEqual(counters, {pkg_count: 3, core_count: 7})
+
+    def test_thermal_sample_k10temp_prefers_tdie_and_falls_back_to_tctl(self):
+        amd = self._add_hwmon(0, "k10temp", [("Tctl", 70000), ("Tdie", 61000), ("Tccd1", 59000)])
+        temps, _ = run_lim.thermal_sample()
+        self.assertEqual(temps, {amd / "temp2_label": 61000})
+
+        (amd / "temp2_label").unlink()
+        (amd / "temp2_input").unlink()
+        temps, _ = run_lim.thermal_sample()
+        self.assertEqual(temps, {amd / "temp1_label": 70000})
+
+    def test_thermal_sample_rejects_missing_drivers_sensors_and_out_of_range(self):
+        with self.assertRaisesRegex(run_lim.Deferred, "package readings are unavailable"):
+            run_lim.thermal_sample()
+
+        self._add_hwmon(0, "coretemp", [("Core 0", 50000)])
+        with self.assertRaisesRegex(run_lim.Deferred, "cannot identify a package sensor for coretemp"):
+            run_lim.thermal_sample()
+
+        (self.hwmon / "hwmon0" / "temp1_label").write_text("Package id 0\n", encoding="ascii")
+        for valid in (-40000, 150000):
+            (self.hwmon / "hwmon0" / "temp1_input").write_text(f"{valid}\n", encoding="ascii")
+            temps, _ = run_lim.thermal_sample()
+            self.assertEqual(list(temps.values()), [valid])
+
+        for invalid in (-40001, 150001):
+            (self.hwmon / "hwmon0" / "temp1_input").write_text(f"{invalid}\n", encoding="ascii")
+            with self.assertRaisesRegex(run_lim.Deferred, "invalid package temperature"):
+                run_lim.thermal_sample()
+
+    def test_check_thermal_enforces_limit_and_wraps_sample_errors(self):
+        with patch.object(run_lim, "thermal_sample", return_value=({"p0": 84999}, {})):
+            self.assertEqual(run_lim.check_thermal(85000, None), (frozenset({"p0"}), {}))
+        for temp in (85000, 91000):
+            with patch.object(run_lim, "thermal_sample", return_value=({"p0": temp}, {})):
+                with self.assertRaisesRegex(run_lim.ThermalDeferred, "CPU package is"):
+                    run_lim.check_thermal(85000, None)
+        for error in (run_lim.Deferred("missing"), OSError("io"), ValueError("bad int")):
+            with patch.object(run_lim, "thermal_sample", side_effect=error):
+                with self.assertRaises(run_lim.ThermalDeferred):
+                    run_lim.check_thermal(85000, None)
+
+    def test_memory_budget_rejects_bad_units_and_impossible_readings(self):
+        cases = (
+            ("MemTotal: 8192 MB\nMemAvailable: 4096 MB\n", "unrecognized host memory units"),
+            ("MemTotal: 8192 kB\nMemAvailable: 0 kB\n", "invalid host memory readings"),
+            ("MemTotal: 8192 kB\nMemAvailable: 9000 kB\n", "invalid host memory readings"),
+        )
+        for content, message in cases:
+            with self.subTest(message=message), patch.object(run_lim, "read", return_value=content):
+                with self.assertRaisesRegex(run_lim.Deferred, message):
+                    run_lim.memory_budget()
+
+    def test_host_resources_rejects_reserve_breach_and_pressure_limits(self):
+        with patch.object(run_lim, "memory_budget", return_value=(2 * run_lim.GIB, 2 * run_lim.GIB, 0)):
+            with self.assertRaisesRegex(run_lim.Deferred, "host memory reached its reserve"):
+                run_lim.host_resources()
+
+        for resource, bad_avg in (("cpu", "10.00"), ("cpu", "-0.01"), ("cpu", "nan"),
+                                  ("memory", "5.00"), ("memory", "-0.01"), ("memory", "nan")):
+            proc = {
+                Path("/proc/pressure/cpu"): "some avg10=0.00\n",
+                Path("/proc/pressure/memory"): "some avg10=0.00\n",
+                Path("/proc/vmstat"): "pswpout 0\n",
+            }
+            proc[Path("/proc/pressure") / resource] = f"some avg10={bad_avg}\n"
+            with self.subTest(resource=resource, bad_avg=bad_avg), \
+                    patch.object(run_lim, "memory_budget", return_value=(4 * run_lim.GIB, 2 * run_lim.GIB, run_lim.GIB)), \
+                    patch.object(run_lim, "read", side_effect=lambda p: proc[p]):
+                with self.assertRaisesRegex(run_lim.Deferred, f"host {resource} pressure is too high"):
+                    run_lim.host_resources()
+
+    def test_sample_host_rejects_shrunk_cpu_affinity(self):
+        with patch.object(run_lim, "check_thermal"), patch.object(run_lim, "verify_slot"), \
+                patch.object(run_lim, "host_resources", return_value=(run_lim.GIB, 0)), \
+                patch.object(run_lim, "quota_percent", return_value=50):
+            with self.assertRaisesRegex(run_lim.Deferred, "available CPU set shrank"):
+                run_lim.sample_host(85000, None, 100, 3)
+
+
+class ScopeAndIsolationTests(unittest.TestCase):
+    def setUp(self):
+        self.stack = ExitStack()
+        self.addCleanup(self.stack.close)
+        self.temp = Path(self.stack.enter_context(tempfile.TemporaryDirectory()))
+        self.cgroup_root = self.temp / "cgroup"
+        self.scope = self.cgroup_root / "user.slice" / run_lim.UNIT
+        self.scope.mkdir(parents=True)
+        self.state = self.temp / "state"
+        self.stack.enter_context(patch.object(run_lim, "CGROUP", self.cgroup_root))
+        self.stack.enter_context(patch.object(run_lim, "STATE", self.state))
+
+    def _write_scope_controls(self, quota=100, cap=run_lim.GIB):
+        controls = {
+            "cpu.max": f"{quota * 1000} 100000",
+            "cpu.weight": "25",
+            "memory.max": str(cap),
+            "memory.swap.max": "0",
+        }
+        for name, value in controls.items():
+            (self.scope / name).write_text(f"{value}\n", encoding="ascii")
+
+    def test_verify_scope_accepts_valid_v2_scope_and_rejects_mismatches(self):
+        self._write_scope_controls(quota=100, cap=run_lim.GIB)
+        real_read = run_lim.read
+        cgroup_line = f"0::/user.slice/{run_lim.UNIT}"
+
+        def read(path):
+            if path == Path("/proc/self/cgroup"):
+                return cgroup_line
+            return real_read(path)
+
+        with patch.object(run_lim, "read", side_effect=read), \
+                patch.object(run_lim.os, "getpriority", return_value=10), \
+                patch.object(run_lim, "quota_percent", return_value=100):
+            self.assertEqual(run_lim.verify_scope(100, run_lim.GIB), self.scope)
+
+            for setting in ("cpu.max", "cpu.weight", "memory.max", "memory.swap.max"):
+                with self.subTest(setting=setting):
+                    original = (self.scope / setting).read_text(encoding="ascii")
+                    (self.scope / setting).write_text("max\n", encoding="ascii")
+                    try:
+                        with self.assertRaisesRegex(run_lim.Deferred, f"unexpected effective {setting}"):
+                            run_lim.verify_scope(100, run_lim.GIB)
+                    finally:
+                        (self.scope / setting).write_text(original, encoding="ascii")
+
+            for bad_quota, bad_cap in ((0, run_lim.GIB), (101, run_lim.GIB),
+                                       (100, run_lim.STEP - 1), (100, 6 * run_lim.GIB + 1)):
+                with self.subTest(quota=bad_quota, cap=bad_cap):
+                    with self.assertRaisesRegex(run_lim.Deferred, "invalid scope budget"):
+                        run_lim.verify_scope(bad_quota, bad_cap)
+
+        with patch.object(run_lim, "read", return_value="1:name=systemd:/user.slice"):
+            with self.assertRaisesRegex(run_lim.Deferred, "unified cgroup v2"):
+                run_lim.verify_scope(100, run_lim.GIB)
+
+        with patch.object(run_lim, "read", return_value="0::/user.slice/other.scope"), \
+                patch.object(run_lim.os, "getpriority", return_value=10):
+            with self.assertRaisesRegex(run_lim.Deferred, "fixed systemd scope"):
+                run_lim.verify_scope(100, run_lim.GIB)
+
+        with patch.object(run_lim, "read", return_value=cgroup_line), \
+                patch.object(run_lim.os, "getpriority", return_value=0):
+            with self.assertRaisesRegex(run_lim.Deferred, "low priority"):
+                run_lim.verify_scope(100, run_lim.GIB)
+
+    def test_worker_command_builds_bwrap_isolation(self):
+        argv = run_lim.worker_command(["/usr/bin/python3", "-V"])
+        self.assertEqual(argv[0], "/usr/bin/bwrap")
+        for flag in ("--unshare-user", "--unshare-pid", "--disable-userns", "--die-with-parent"):
+            self.assertIn(flag, argv)
+        pairs = list(zip(argv, argv[1:]))
+        for pair in (("--cap-drop", "ALL"), ("--tmpfs", str(self.state)), ("--tmpfs", "/run/user"),
+                     ("--unsetenv", "XDG_RUNTIME_DIR"), ("--unsetenv", "DBUS_SESSION_BUS_ADDRESS"),
+                     ("--chdir", os.getcwd())):
+            self.assertIn(pair, pairs)
+        self.assertEqual(argv[-3:], ["--", "/usr/bin/python3", "-V"])
+
+    def test_scope_empty_except_monitor_rejects_child_subdirectories(self):
+        (self.scope / "cgroup.procs").write_text(f"{os.getpid()}\n", encoding="ascii")
+        self.assertTrue(run_lim.scope_empty_except_monitor(self.scope))
+        (self.scope / "nested").mkdir()
+        self.assertFalse(run_lim.scope_empty_except_monitor(self.scope))
+
+    @patch.object(run_lim.signal, "signal")
+    @patch.object(run_lim, "sample_host", return_value=(run_lim.GIB, 1))
+    @patch.object(run_lim, "qualify_start", return_value=(None, 1))
+    @patch.object(run_lim, "host_resources", return_value=(run_lim.GIB, 1))
+    def test_workload_sanitizes_env_and_writes_status_start_marker(self, _resources, _qualify, _sample, _signal):
+        (self.scope / "cgroup.kill").touch()
+        (self.scope / "cgroup.procs").write_text(f"{os.getpid()}\n", encoding="ascii")
+        worker = MagicMock(returncode=0)
+        worker.poll.return_value = 0
+        read_fd, write_fd = os.pipe()
+        os.set_inheritable(write_fd, True)
+        with run_lim.closing_fd(read_fd), run_lim.closing_fd(write_fd), \
+                patch.dict(os.environ, {"OMP_NUM_THREADS": "16", "CUDA_VISIBLE_DEVICES": "0"}, clear=False), \
+                patch.object(run_lim, "verify_scope", return_value=self.scope), \
+                patch.object(run_lim.subprocess, "Popen", return_value=worker) as popen:
+            self.assertEqual(run_lim.run_workload_in_scope(100, run_lim.GIB, ["/usr/bin/true"], write_fd), 0)
+            self.assertFalse(os.get_inheritable(write_fd))
+            self.assertEqual(os.read(read_fd, 4), b"\0")
+        env = popen.call_args.kwargs["env"]
+        for name in run_lim.THREAD_POOLS:
+            self.assertEqual(env[name], "1")
+        for name in run_lim.GPU_SELECTORS:
+            self.assertEqual(env[name], "")
+
+    @patch.object(run_lim.signal, "signal")
+    @patch.object(run_lim, "qualify_start", return_value=(None, 1))
+    @patch.object(run_lim, "host_resources", return_value=(run_lim.STEP - 1, 1))
+    def test_admission_defers_when_available_cap_drops_below_step(self, _resources, _qualify, _signal):
+        (self.scope / "cgroup.kill").touch()
+        with patch.object(run_lim, "verify_scope", return_value=self.scope), \
+                patch.object(run_lim.subprocess, "Popen") as popen:
+            with self.assertRaisesRegex(run_lim.Deferred, "insufficient available memory"):
+                run_lim.run_workload_in_scope(100, run_lim.GIB, ["/usr/bin/true"])
+        popen.assert_not_called()
+        self.assertTrue((self.state / "idle").is_file())
+
+    @patch.object(run_lim.signal, "signal")
+    @patch.object(run_lim, "sample_host", return_value=(run_lim.GIB, 1))
+    @patch.object(run_lim, "qualify_start", return_value=(None, 1))
+    @patch.object(run_lim, "host_resources", return_value=(run_lim.GIB, 1))
+    def test_residue_after_exit_reports_stop_status_and_handles_broken_status_pipe(
+        self, _resources, _qualify, _sample, _signal
+    ):
+        (self.scope / "cgroup.kill").touch()
+        (self.scope / "cgroup.procs").write_text(f"{os.getpid()}\n{os.getpid() + 999}\n", encoding="ascii")
+        worker = MagicMock(returncode=0)
+        worker.poll.return_value = 0
+
+        read_fd, write_fd = os.pipe()
+        with run_lim.closing_fd(read_fd), run_lim.closing_fd(write_fd), \
+                patch.object(run_lim, "verify_scope", return_value=self.scope), \
+                patch.object(run_lim.subprocess, "Popen", return_value=worker):
+            with self.assertRaisesRegex(run_lim.Deferred, "processes remained in the scope"):
+                run_lim.run_workload_in_scope(100, run_lim.GIB, ["/usr/bin/true"], write_fd)
+            self.assertEqual(os.read(read_fd, 4), bytes([0, os.EX_TEMPFAIL]))
+        self.assertEqual((self.scope / "cgroup.kill").read_bytes(), b"1")
+
+        # Broken status pipe on error reporting must log diagnostics and still run cleanup.
+        (self.scope / "cgroup.kill").write_bytes(b"")
+        real_write = os.write
+        read_fd2, write_fd2 = os.pipe()
+        with run_lim.closing_fd(read_fd2), run_lim.closing_fd(write_fd2), \
+                patch.object(run_lim, "verify_scope", return_value=self.scope), \
+                patch.object(run_lim.subprocess, "Popen", return_value=worker), \
+                patch.object(run_lim, "diagnostic") as report:
+            def flaky_write(fd, data):
+                if fd == write_fd2 and data != b"\0":
+                    raise OSError(errno.EPIPE, "broken pipe")
+                return real_write(fd, data)
+            with patch.object(run_lim.os, "write", side_effect=flaky_write):
+                with self.assertRaisesRegex(run_lim.Deferred, "processes remained in the scope"):
+                    run_lim.run_workload_in_scope(100, run_lim.GIB, ["/usr/bin/true"], write_fd2)
+        self.assertEqual((self.scope / "cgroup.kill").read_bytes(), b"1")
+        self.assertTrue(any("could not report workload stop" in c.args[0] for c in report.call_args_list))
+
+
+class CliAndEdgeCaseTests(unittest.TestCase):
+    def test_cancel_and_exit_status_mapping(self):
+        with self.assertRaises(run_lim.Cancelled) as err:
+            run_lim.cancel(signal.SIGINT, None)
+        self.assertEqual(err.exception.sig, signal.SIGINT)
+        self.assertEqual(run_lim.exit_status(err.exception), 128 + signal.SIGINT)
+        self.assertEqual(run_lim.exit_status(run_lim.Deferred("later")), os.EX_TEMPFAIL)
+        self.assertEqual(run_lim.exit_status(run_lim.ThermalDeferred("hot")), os.EX_TEMPFAIL)
+        self.assertEqual(run_lim.exit_status(RuntimeError("boom")), os.EX_SOFTWARE)
+
+    def test_diagnostic_swallows_select_oserror(self):
+        with patch.object(run_lim.select, "select", side_effect=OSError(errno.EBADF, "bad fd")):
+            run_lim.diagnostic("ignored")
+
+    def test_host_slot_rejects_wrong_permissions_and_wrong_owner(self):
+        with tempfile.TemporaryDirectory() as temp:
+            slot = Path(temp) / "slot"
+            slot.mkdir(mode=0o755)
+            slot.chmod(0o755)
+            with patch.object(run_lim, "STATE", slot):
+                with self.assertRaisesRegex(run_lim.Deferred, "unsafe permissions"):
+                    with run_lim.host_slot():
+                        self.fail("entered host_slot with 0o755")
+            slot.chmod(0o700)
+            fake_stat = MagicMock(st_uid=os.geteuid() + 1, st_mode=0o040700)
+            with patch.object(run_lim, "STATE", slot), patch.object(run_lim.os, "fstat", return_value=fake_stat):
+                with self.assertRaisesRegex(run_lim.Deferred, "another account"):
+                    with run_lim.host_slot():
+                        self.fail("entered host_slot owned by another uid")
+
+    def test_mark_idle_reports_rollback_failure_and_reraises_original(self):
+        with tempfile.TemporaryDirectory() as temp:
+            slot = Path(temp) / "slot"
+            slot.mkdir(mode=0o700)
+            fd = os.open(slot, os.O_RDONLY | os.O_DIRECTORY)
+            try:
+                with patch.object(run_lim.os, "fsync", side_effect=OSError(errno.EIO, "disk err")), \
+                        patch.object(run_lim.os, "unlink", side_effect=OSError(errno.EACCES, "denied")), \
+                        patch.object(run_lim, "diagnostic") as report:
+                    with self.assertRaises(OSError) as err:
+                        run_lim.mark_idle(fd)
+                self.assertEqual(err.exception.errno, errno.EIO)
+                self.assertIn("could not roll back the idle marker", report.call_args.args[0])
+            finally:
+                os.close(fd)
+
+    def test_monitor_returns_immediately_if_worker_already_exited(self):
+        worker = MagicMock(returncode=3)
+        worker.poll.return_value = 3
+        with patch.object(run_lim, "sample_workload_host", side_effect=AssertionError("should not sample")):
+            self.assertEqual(run_lim.monitor(worker, None, 9, 100, None), (3, (9, 0)))
+
+    def test_main_guards_and_internal_scope_dispatch(self):
+        with patch.object(run_lim, "run_workload_in_scope", return_value=42) as run_inner:
+            self.assertEqual(run_lim.main(["--_scope", "100", "67108864", "7", "/usr/bin/true", "a"]), 42)
+        run_inner.assert_called_once_with(100, 67108864, ["/usr/bin/true", "a"], 7)
+
+        for bad_argv in ([], ["--", "/usr/bin/true"], ["--single-worker"], ["--single-worker", "--"],
+                         ["--single-worker", "/usr/bin/true"]):
+            with self.subTest(bad_argv=bad_argv), patch.object(sys, "stderr"):
+                with self.assertRaises(SystemExit) as exited:
+                    run_lim.main(bad_argv)
+                self.assertEqual(exited.exception.code, 2)
+
+        with patch.object(run_lim.os, "geteuid", return_value=0):
+            with self.assertRaisesRegex(run_lim.Deferred, "ordinary Linux workstation account"):
+                run_lim.main(["--single-worker", "--", "/usr/bin/true"])
+
+        for virt_code in (0, 2):
+            with self.subTest(virt_code=virt_code), \
+                    patch.object(run_lim.os, "geteuid", return_value=1000), \
+                    patch.object(run_lim.subprocess, "run", return_value=subprocess.CompletedProcess([], virt_code)):
+                with self.assertRaisesRegex(run_lim.Deferred, "directly on the workstation"):
+                    run_lim.main(["--single-worker", "--", "/usr/bin/true"])
+
+        with patch.object(run_lim.os, "geteuid", return_value=1000), \
+                patch.object(run_lim.subprocess, "run", return_value=subprocess.CompletedProcess([], 1)), \
+                patch.object(run_lim.os, "access", return_value=True), \
+                patch.object(run_lim, "host_resources", return_value=(run_lim.STEP - 1, 0)):
+            with self.assertRaisesRegex(run_lim.Deferred, "insufficient available memory"):
+                run_lim.main(["--single-worker", "--", "/usr/bin/true"])
+
+    def test_cli_entrypoint_exits_with_expected_codes(self):
+        result = subprocess.run([sys.executable, "-B", str(launcher)], capture_output=True, text=True, timeout=5)
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("--single-worker", result.stderr)
+
+        driver = """
+import os, runpy, sys
+from unittest.mock import patch
+launcher, mode = sys.argv[1], sys.argv[2]
+if mode == "deferred":
+    with patch.object(os, "geteuid", return_value=0):
+        sys.argv = [launcher, "--single-worker", "--", "/usr/bin/true"]
+        runpy.run_path(launcher, run_name="__main__")
+elif mode == "software":
+    with patch.object(os, "geteuid", side_effect=RuntimeError("boom")):
+        sys.argv = [launcher, "--single-worker", "--", "/usr/bin/true"]
+        runpy.run_path(launcher, run_name="__main__")
+"""
+        for mode, expected_code, expected_text in (
+            ("deferred", os.EX_TEMPFAIL, "run-lim: deferred: the launcher requires an ordinary Linux workstation account"),
+            ("software", os.EX_SOFTWARE, "run-lim: boom"),
+        ):
+            with self.subTest(mode=mode):
+                proc = subprocess.run([sys.executable, "-B", "-c", driver, str(launcher), mode],
+                                      capture_output=True, text=True, timeout=5)
+                self.assertEqual(proc.returncode, expected_code)
+                self.assertIn(expected_text, proc.stderr)
+
+
 if __name__ == "__main__":
     unittest.main()

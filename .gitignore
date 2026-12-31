@@ -51,6 +51,7 @@
 !/tests/test_repository.py
 !/tests/test_worktree.py
 !/tests/test_evaluation.py
+!/tests/test_with_server.py
 
 !/LICENSE
 !/docs/

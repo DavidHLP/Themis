@@ -409,6 +409,57 @@ class RepositoryTests(unittest.TestCase):
             "Jane Doe defined the requirements, shaped the design, and made key decisions, while AI assisted with implementation and testing.\n",
         ))
 
+    def test_commit_policy_validator_edge_cases(self):
+        signed = "Change\n\nSigned-off-by: Jane Doe <jane@example.com>\n"
+        self.assertTrue(validate_commit_metadata("", "jane@example.com", "Jane Doe", "jane@example.com", signed))
+        self.assertTrue(validate_commit_metadata("Jane Doe", " ", "Jane Doe", "jane@example.com", signed))
+        self.assertTrue(validate_commit_metadata("Jane Doe", "jane@example.com", "", "jane@example.com", signed))
+        self.assertTrue(validate_commit_metadata("Jane Doe", "jane@example.com", "Jane Doe", "", signed))
+        self.assertTrue(validate_commit_metadata("Jane Doe", "jane@example.com", "Jane Doe", "jane@example.com", "   \n"))
+
+        for name, email in (
+            ("Codex CLI", "user@example.com"),
+            ("Gemini 2.5", "user@example.com"),
+            ("GitHub Copilot", "user@example.com"),
+            ("dependabot[bot]", "user@example.com"),
+            ("Jane Doe", "bot@openai.com"),
+            ("Jane Doe", "cursoragent@example.com"),
+        ):
+            with self.subTest(name=name, email=email):
+                self.assertTrue(validate_commit_metadata("Jane Doe", "jane@example.com", name, email, signed))
+
+        self.assertTrue(validate_commit_metadata(
+            "Jane Doe", "jane@example.com", "Jane Doe", "jane@example.com",
+            "AI signer\n\nSigned-off-by: Codex <codex@openai.com>\n",
+        ))
+        self.assertTrue(validate_commit_metadata(
+            "Jane Doe", "jane@example.com", "Jane Doe", "jane@example.com",
+            "AI credit\n\nClaude defined the requirements, shaped the design, and made key decisions, "
+            "while AI assisted with implementation and testing.\n\nSigned-off-by: Jane Doe <jane@example.com>\n",
+        ))
+        self.assertTrue(validate_commit_metadata(
+            "Jane Doe", "jane@example.com", "Jane Doe", "jane@example.com",
+            "Wrong trailer order\n\nSigned-off-by: Jane Doe <jane@example.com>\nReviewed-by: Bob <bob@example.com>\n",
+        ))
+        self.assertEqual(validate_commit_metadata(
+            "Jane Doe", "jane@example.com", "Jane Doe", "jane@example.com",
+            "Human pair\n\nCo-authored-by: Bob Lee <bob@example.com>\nSigned-off-by: Jane Doe <jane@example.com>\n",
+        ), [])
+
+    def test_markdown_anchors_edge_cases(self):
+        sample = (
+            '<a name="custom-id"></a>\n'
+            "# Overview\n"
+            "```md\n"
+            "# Not A Heading\n"
+            "```\n"
+            "## `run-lim` [Guide](README.md)\n"
+            "## Overview\n"
+            "### Overview\n"
+        )
+        anchors = markdown_anchors(sample)
+        self.assertEqual(anchors, {"custom-id", "overview", "overview-1", "overview-2", "run-lim-guide"})
+
 
 class GrantTests(unittest.TestCase):
     def setUp(self):
@@ -458,3 +509,65 @@ class GrantTests(unittest.TestCase):
         subprocess.run(["git", "add", "--", alias.name], cwd=self.root, check=True)
         self.ignore.write_text("/AUTHORIZATION.local.md\n")
         self.check()
+
+    def test_world_writable_directory_and_invalid_checkout_root_grant_nothing(self):
+        self.record.write_text("github-v1\n")
+        self.record.chmod(0o602)
+        self.check()
+
+        self.record.unlink()
+        self.record.mkdir(mode=0o700)
+        self.check()
+        self.record.rmdir()
+
+        self.record.write_text("github-v1\n")
+        self.record.chmod(0o600)
+        other = self.root / "real-system.md"
+        other.touch()
+        (self.root / "SYSTEM.md").unlink()
+        (self.root / "SYSTEM.md").symlink_to(other)
+        self.check()
+
+        # Running check-grants inside a subdirectory checkout (non-empty --show-prefix) must fail.
+        nested = self.root / "sub"
+        (nested / "scripts").mkdir(parents=True)
+        (nested / "SYSTEM.md").touch()
+        (nested / "AUTHORIZATION.local.md").write_text("github-v1\n")
+        (nested / "AUTHORIZATION.local.md").chmod(0o600)
+        nested_checker = nested / "scripts/check-grants"
+        shutil.copy(ROOT / "scripts/check-grants", nested_checker)
+        result = subprocess.run([sys.executable, nested_checker], capture_output=True, timeout=5)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(result.stdout, b"")
+
+    def test_platform_and_darwin_acl_guards(self):
+        from unittest.mock import patch
+        self.record.write_text("github-v1\n")
+        self.record.chmod(0o600)
+        mod = runpy.run_path(str(self.checker))
+        read_grants = mod["read_grants"]
+
+        with patch.object(sys, "platform", "win32"):
+            with self.assertRaisesRegex(ValueError, "ownership and ACL"):
+                read_grants()
+
+        real_check_output = subprocess.check_output
+
+        def fake_check_output(cmd, *args, **kwargs):
+            if cmd[0] == "/bin/ls":
+                return b"-rw-------+ 1 user staff 10 Jan 1 00:00 AUTHORIZATION.local.md\n"
+            return real_check_output(cmd, *args, **kwargs)
+
+        with patch.object(sys, "platform", "darwin"), \
+                patch.object(subprocess, "check_output", side_effect=fake_check_output):
+            with self.assertRaisesRegex(ValueError, "ACL"):
+                read_grants()
+
+        def clean_check_output(cmd, *args, **kwargs):
+            if cmd[0] == "/bin/ls":
+                return b"-rw------- 1 user staff 10 Jan 1 00:00 AUTHORIZATION.local.md\n"
+            return real_check_output(cmd, *args, **kwargs)
+
+        with patch.object(sys, "platform", "darwin"), \
+                patch.object(subprocess, "check_output", side_effect=clean_check_output):
+            self.assertEqual(read_grants(), {b"github-v1"})

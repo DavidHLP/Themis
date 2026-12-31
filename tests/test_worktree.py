@@ -103,3 +103,56 @@ class WorktreeTests(unittest.TestCase):
         stub_git.chmod(0o755)
         self.check(repo, "unverified", PATH=str(stub_dir))
         self.assertFalse(marker_log.exists(), "git must not be invoked when .git/HEAD is a symlink")
+
+    def test_all_git_env_overrides_and_non_directory_targets(self):
+        repo = self.root / "repo"
+        subprocess.run(["git", "init", "-q", "--template=", str(repo)], check=True, env=self.env, timeout=10)
+        for key in ("GIT_WORK_TREE", "GIT_COMMON_DIR", "GIT_CEILING_DIRECTORIES"):
+            with self.subTest(env_key=key):
+                self.check(repo, "unverified", **{key: str(self.root)})
+
+        regular_file = self.root / "file.txt"
+        regular_file.write_text("hi\n")
+        self.check(regular_file, "unverified")
+        self.check(self.root / "does-not-exist", "unverified")
+
+        mod = runpy.run_path(str(CHECK))
+        is_canon = mod["_is_canonical_raw_path"]
+        self.assertTrue(is_canon("/"))
+        self.assertFalse(is_canon(""))
+        self.assertFalse(is_canon(str(self.root / "missing")))
+
+    def test_symlinked_git_dir_missing_head_and_git_subprocess_failures(self):
+        # Symlinked .git entry is rejected before invoking git.
+        sym_repo = self.root / "sym_repo"
+        sym_repo.mkdir()
+        real_git = self.root / "real_git"
+        real_git.mkdir()
+        (real_git / "HEAD").write_text("ref: refs/heads/main\n")
+        (sym_repo / ".git").symlink_to(real_git)
+        self.check(sym_repo, "unverified")
+
+        # .git directory missing HEAD is rejected.
+        no_head = self.root / "no_head"
+        (no_head / ".git").mkdir(parents=True)
+        self.check(no_head, "unverified")
+
+        # Stub git returning wrong toplevel or non-zero exit is rejected.
+        repo = self.root / "repo"
+        subprocess.run(["git", "init", "-q", "--template=", str(repo)], check=True, env=self.env, timeout=10)
+        stub_dir = self.root / "stub_bin"
+        stub_dir.mkdir()
+        stub_git = stub_dir / "git"
+
+        stub_git.write_text("#!/bin/sh\necho /wrong/path\n")
+        stub_git.chmod(0o755)
+        self.check(repo, "unverified", PATH=str(stub_dir))
+
+        stub_git.write_text("#!/bin/sh\nexit 128\n")
+        self.check(repo, "unverified", PATH=str(stub_dir))
+
+        # Timeout from git rev-parse yields unverified.
+        probe = runpy.run_path(str(CHECK))["inspect_checkout"]
+        with patch.dict(os.environ, self.env, clear=True), \
+                patch("subprocess.run", side_effect=subprocess.TimeoutExpired("git", 5)):
+            self.assertEqual(probe(repo, set())["state"], "unverified")

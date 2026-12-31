@@ -82,3 +82,60 @@ sys.exit(1)
                     result = subprocess.run([sys.executable, "-B", "-c", wrapper, str(LAUNCHER), str(mask), child],
                                             capture_output=True, timeout=5)
                     self.assertEqual(result.returncode, expected, result.stderr)
+
+    def test_signal_forwarding_delivers_first_signal_once_and_handles_early_signal(self):
+        wrapper = """
+import os, runpy, signal, subprocess, sys, threading, time
+scope = runpy.run_path(sys.argv[1])
+mode = sys.argv[2]
+child = '''
+import os, signal, sys, time
+fd = int(sys.argv[1])
+received = []
+def on_sig(sig, _frame):
+    received.append(sig)
+signal.signal(signal.SIGTERM, on_sig)
+signal.signal(signal.SIGINT, on_sig)
+os.write(fd, bytes([0]))
+deadline = time.monotonic() + 3
+while not received and time.monotonic() < deadline:
+    time.sleep(0.02)
+time.sleep(0.1)
+sys.exit(10 + len(received) * 10 + (received[0] if received else 0))
+'''
+if mode == "running":
+    def send_twice():
+        time.sleep(0.15)
+        os.kill(os.getpid(), signal.SIGTERM)
+        time.sleep(0.05)
+        os.kill(os.getpid(), signal.SIGINT)
+    threading.Thread(target=send_twice, daemon=True).start()
+    code = scope["run_scope"]([sys.executable, "-B", "-c", child], [])
+else:
+    real_popen = subprocess.Popen
+    def popen_with_early_signal(*args, **kwargs):
+        os.kill(os.getpid(), signal.SIGTERM)
+        return real_popen(*args, **kwargs)
+    subprocess.Popen = popen_with_early_signal
+    code = scope["run_scope"]([sys.executable, "-B", "-c", child], [])
+sys.exit(code)
+"""
+        for mode in ("running", "early"):
+            with self.subTest(mode=mode):
+                result = subprocess.run([sys.executable, "-B", "-c", wrapper, str(LAUNCHER), mode],
+                                        capture_output=True, text=True, timeout=10)
+                expected = {20 + signal.SIGTERM} if mode == "running" else {20 + signal.SIGTERM, 128 + signal.SIGTERM}
+                self.assertIn(result.returncode, expected, result.stderr)
+
+    def test_blocking_read_on_empty_pipe_treated_as_not_started(self):
+        from unittest.mock import patch
+        real_read = os.read
+
+        def blocking_status_read(fd, n):
+            if n == 3:
+                raise BlockingIOError
+            return real_read(fd, n)
+
+        with patch.object(os, "read", side_effect=blocking_status_read):
+            with self.assertRaisesRegex(scope["Deferred"], "systemd did not start"):
+                scope["run_scope"]([sys.executable, "-B", "-c", "import sys; sys.exit(0)"], [])
