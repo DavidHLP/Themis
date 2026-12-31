@@ -24,6 +24,8 @@ Use the designated tab group on a shared browser and only the task-bound tab on 
 
 ## Delegation
 
+For open-ended optimization or exploration, measure the total baseline and dominant contributors before fanning out. When delegating multiple approaches, assign distinct hypotheses (including a simplest-cut or assumption-challenging lane where relevant) rather than cloning one brief across agents, and cancel lanes whose theoretical ceiling cannot meet the goal.
+
 Give each participant the request or relevant excerpt, starting revision, tool provenance, ownership, allowed effects, acceptance criteria and deadline. Preserve concurrent work. In an isolated session follow the runtime assignment. Use only the assigned channel and role. Joining a team grants no right to delegate further.
 
 Check directions against permissions and primary evidence before acknowledging the exact action ID. Report conflicts, impact and proposed changes to the parent. Only the parent redirects work. Pause only affected work and cancel obsolete runs.
