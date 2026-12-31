@@ -82,3 +82,77 @@ sys.exit(1)
                     result = subprocess.run([sys.executable, "-B", "-c", wrapper, str(LAUNCHER), str(mask), child],
                                             capture_output=True, timeout=5)
                     self.assertEqual(result.returncode, expected, result.stderr)
+
+    def test_signal_forwarding_delivers_first_signal_once_and_handles_early_signal(self):
+        import tempfile
+
+        wrapper = """
+import os, runpy, signal, subprocess, sys, threading, time
+scope = runpy.run_path(sys.argv[1])
+mode, ready_path, seen_path = sys.argv[2], sys.argv[3], sys.argv[4]
+child = '''
+import os, signal, sys, time
+fd = int(sys.argv[1])
+ready_path, seen_path = sys.argv[2], sys.argv[3]
+received = []
+def on_sig(sig, _frame):
+    received.append(sig)
+    if len(received) == 1:
+        open(seen_path, "wb").close()
+signal.signal(signal.SIGTERM, on_sig)
+signal.signal(signal.SIGINT, on_sig)
+os.write(fd, bytes([0]))
+open(ready_path, "wb").close()
+deadline = time.monotonic() + 5
+while not received and time.monotonic() < deadline:
+    time.sleep(0.01)
+time.sleep(0.1)
+sys.exit(10 + len(received) * 10 + (received[0] if received else 0))
+'''
+if mode == "running":
+    def wait_for(path, timeout=5):
+        deadline = time.monotonic() + timeout
+        while not os.path.exists(path) and time.monotonic() < deadline:
+            time.sleep(0.01)
+        return os.path.exists(path)
+    def send_twice():
+        if not wait_for(ready_path):
+            return
+        os.kill(os.getpid(), signal.SIGTERM)
+        if not wait_for(seen_path):
+            return
+        os.kill(os.getpid(), signal.SIGINT)
+    threading.Thread(target=send_twice, daemon=True).start()
+    code = scope["run_scope"]([sys.executable, "-B", "-c", child], [ready_path, seen_path])
+else:
+    real_popen = subprocess.Popen
+    def popen_with_early_signal(*args, **kwargs):
+        os.kill(os.getpid(), signal.SIGTERM)
+        return real_popen(*args, **kwargs)
+    subprocess.Popen = popen_with_early_signal
+    code = scope["run_scope"]([sys.executable, "-B", "-c", child], [ready_path, seen_path])
+sys.exit(code)
+"""
+        for mode in ("running", "early"):
+            with self.subTest(mode=mode), tempfile.TemporaryDirectory() as tmp:
+                ready_path = os.path.join(tmp, "ready")
+                seen_path = os.path.join(tmp, "seen")
+                result = subprocess.run(
+                    [sys.executable, "-B", "-c", wrapper, str(LAUNCHER), mode, ready_path, seen_path],
+                    capture_output=True, text=True, timeout=10,
+                )
+                expected = {20 + signal.SIGTERM} if mode == "running" else {20 + signal.SIGTERM, 128 + signal.SIGTERM}
+                self.assertIn(result.returncode, expected, result.stderr)
+
+    def test_blocking_read_on_empty_pipe_treated_as_not_started(self):
+        from unittest.mock import patch
+        real_read = os.read
+
+        def blocking_status_read(fd, n):
+            if n == 3:
+                raise BlockingIOError
+            return real_read(fd, n)
+
+        with patch.object(os, "read", side_effect=blocking_status_read):
+            with self.assertRaisesRegex(scope["Deferred"], "systemd did not start"):
+                scope["run_scope"]([sys.executable, "-B", "-c", "import sys; sys.exit(0)"], [])
