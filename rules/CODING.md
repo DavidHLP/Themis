@@ -1,16 +1,16 @@
 # Acceptance and recovery
 
-Use `themis-verify-project` for repeatable project acceptance, `themis-interrogate` for single diff/PR/design review, `themis-arena` for controlled comparisons and `themis-resume-work` for interrupted tasks. Use `webapp-testing` for local browser flow, focus or layout checks; skip it for code-only reviews and routine tests.
+Use `themis-verify-project` for acceptance, `themis-interrogate` for diff/PR/design review, `themis-arena` for comparisons, `themis-resume-work` for resumption and `webapp-testing` for local browser flow/focus/layout (not code reviews/routine tests).
 
-Trace failing inputs from producer to consumer and fix the shared owner. Preserve validation, accessibility, data integrity, error handling and compatibility. Put reproducible constraints in tests, types or checks rather than prose.
+Trace failing inputs end to end and fix the shared owner. Preserve validation, accessibility, integrity, error handling and compatibility. Put reproducible constraints in tests, types or checks.
 
 ## Verification
 
-- Test bugs through the caller: verify the regression fails for the expected reason on unchanged code first, cover success and rejection, verify the user's entry point on the final revision, and claim a pass only from matching output and exit status.
-- Keep dry runs and read-only checks free of side effects.
-- Before comparisons, fix baseline, primary metric, gain threshold, gates, tie rule and trial budget; compare equivalent workloads, count failed trials in budget and separate observation from causal claims.
-- On resumption, recover latest decisions, check actual artifacts, reuse evidence only under matching conditions and bind handoffs to the tested revision.
+- Before optimizing or exploring, measure baseline and gap, bound each lever's share of the gap (with denominator), and reframe if low. Rejecting a simpler cut as risky needs usage/caller evidence or the cheapest bounded probe, not stale docs or long waits.
+- Test bugs via the caller: fail as expected on unchanged code first, cover success and rejection, verify the entry point on the final revision, and pass only on matching output and exit status. Keep dry runs/read-only checks side-effect free.
+- Before comparisons, fix baseline, metric, gain threshold, gates, tie rule and budget; match workloads, count failures and separate observation from causation.
+- On resumption, recover decisions, check artifacts, reuse evidence only when conditions match and bind handoffs to the tested commit.
 
 ## Review
 
-Verify a reachable trigger, contract, evidence and impact before acting on a finding. Separate speculation from blockers, limit follow-ups to blockers and fix regressions, stop after two automated review/fix rounds unless extended, and report unresolved gates.
+Verify reachable trigger, contract, evidence and impact. Separate speculation from blockers; waiving one objection never clears others (fix or waive each explicitly). Limit follow-ups to blockers/regressions, stop after two auto rounds unless extended, and report unresolved gates.

@@ -7,7 +7,7 @@ description: Compare independent solutions to the same brief or evaluate a candi
 
 Use existing candidates when available. Generate new candidates only when requested and permitted. Check [model availability](../../rules/SUBAGENTS.md) before promising a comparison. Report unavailable choices without silently replacing them.
 
-Before measuring, [fix the baseline and criteria](../../rules/CODING.md#verification), including the minimum gain, hard requirements, tie rule and trial budget. Give candidates the same brief and equivalent environments with independent outputs. Respect [host resource limits](../../rules/PERFORMANCE.md) across all attempts.
+Before measuring, [fix the baseline and criteria](../../rules/CODING.md#verification), including the minimum gain, hard requirements, tie rule and trial budget. Include the simplest low-complexity baseline by default, and bound each candidate's theoretical ceiling against the target gap (with denominator) before spending trial budget; drop or reframe candidates whose ceiling cannot clear the minimum gain. Give candidates the same brief and equivalent environments with independent outputs. Respect [host resource limits](../../rules/PERFORMANCE.md) across all attempts.
 
 Run deterministic checks first. By default, run each case once per implementation, including the baseline. Honor explicit trial counts and retry limits. Otherwise repeat only to investigate observed variability or sample a noisy measurement. Apply the same repeat policy to every candidate and count failures and timeouts against the budget.
 
