@@ -157,6 +157,114 @@ class CommitMetadataPropertyTests(unittest.TestCase):
             self.assertEqual(hooks_before, hooks_after)
 
 
+    def _draft_identity_fixture(self, tmp):
+        repo = Path(tmp)
+        env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_") and k != "EMAIL"}
+        env.update(GIT_CONFIG_NOSYSTEM="1", GIT_CONFIG_GLOBAL=os.devnull)
+        subprocess.run(["git", "init", "-q", repo], check=True, env=env)
+        message = repo / "draft.msg"
+        message.write_text("Draft\n\nSigned-off-by: Jane Doe <jane@example.com>\n", encoding="utf-8")
+        return repo, message, env
+
+    def test_draft_rejects_ai_committer_despite_human_author_override(self):
+        cases = [
+            ({"user.name": "Codex", "user.email": "codex@openai.com"}, {}),
+            ({"user.name": "Jane Doe", "user.email": "jane@example.com",
+              "committer.name": "Codex", "committer.email": "codex@openai.com"}, {}),
+            ({"user.name": "Jane Doe", "user.email": "jane@example.com",
+              "committer.name": "Bob Lee", "committer.email": "bob@example.com"},
+             {"GIT_COMMITTER_NAME": "Codex", "GIT_COMMITTER_EMAIL": "codex@openai.com"}),
+        ]
+        for config, extra in cases:
+            with self.subTest(config=config, env=extra), tempfile.TemporaryDirectory() as tmp:
+                repo, message, env = self._draft_identity_fixture(tmp)
+                for key, value in config.items():
+                    subprocess.run(["git", "-C", repo, "config", key, value], check=True, env=env)
+                env.update(extra)
+                draft = subprocess.run(
+                    [sys.executable, str(COMMIT_POLICY_SCRIPT), "--repo", str(repo),
+                     "--message-file", str(message), "--author-name", "Jane Doe",
+                     "--author-email", "jane@example.com"],
+                    capture_output=True, text=True, timeout=10, env=env,
+                )
+                self.assertEqual(draft.returncode, 1, draft.stdout + draft.stderr)
+                self.assertIn("AI identity in committer: Codex <codex@openai.com>", draft.stderr)
+
+                commit_env = dict(env, GIT_AUTHOR_NAME="Jane Doe", GIT_AUTHOR_EMAIL="jane@example.com")
+                subprocess.run(
+                    ["git", "-C", repo, "-c", "commit.gpgsign=false", "commit", "--allow-empty",
+                     "-q", "-F", str(message)],
+                    check=True, env=commit_env, capture_output=True,
+                )
+                committed = subprocess.run(
+                    [sys.executable, str(COMMIT_POLICY_SCRIPT), "--repo", str(repo), "--commit", "HEAD"],
+                    capture_output=True, text=True, timeout=10, env=env,
+                )
+                self.assertEqual(committed.returncode, 1, committed.stdout + committed.stderr)
+                self.assertIn("AI identity in committer: Codex <codex@openai.com>", committed.stderr)
+
+    def test_draft_resolves_author_and_committer_independently(self):
+        human = {"user.name": "Jane Doe", "user.email": "jane@example.com"}
+        ai = {"user.name": "Codex", "user.email": "codex@openai.com"}
+        author = ["--author-name", "Jane Doe", "--author-email", "jane@example.com"]
+        committer = ["--committer-name", "Bob Lee", "--committer-email", "bob@example.com"]
+        env_ai_committer = {"GIT_COMMITTER_NAME": "Codex", "GIT_COMMITTER_EMAIL": "codex@openai.com"}
+        cases = [
+            ("configured humans", human, {}, author, []),
+            ("configured humans without overrides", human, {}, [], []),
+            ("role config humans", dict(ai, **{
+                "author.name": "Jane Doe", "author.email": "jane@example.com",
+                "committer.name": "Bob Lee", "committer.email": "bob@example.com",
+            }), {}, [], []),
+            ("environment humans", ai, {
+                "GIT_AUTHOR_NAME": "Jane Doe", "GIT_AUTHOR_EMAIL": "jane@example.com",
+                "GIT_COMMITTER_NAME": "Bob Lee", "GIT_COMMITTER_EMAIL": "bob@example.com",
+            }, [], []),
+            ("explicit committer overrides AI config", ai, {}, author + committer, []),
+            ("explicit committer overrides AI environment", human, env_ai_committer,
+             author + committer, []),
+            ("author environment AI", human,
+             {"GIT_AUTHOR_NAME": "Codex", "GIT_AUTHOR_EMAIL": "codex@openai.com"},
+             [], ["AI identity in author: Codex <codex@openai.com>"]),
+            ("author config AI", dict(human, **{
+                "author.name": "Codex", "author.email": "codex@openai.com",
+            }), {}, [], ["AI identity in author: Codex <codex@openai.com>"]),
+            ("explicit AI committer", human, {},
+             author + ["--committer-name", "Codex", "--committer-email", "codex@openai.com"],
+             ["AI identity in committer: Codex <codex@openai.com>"]),
+            ("partial committer override keeps AI name", ai, {},
+             author + ["--committer-email", "bob@example.com"],
+             ["AI identity in committer: Codex <bob@example.com>"]),
+            ("unconfigured all explicit", {}, {}, author + committer, []),
+            ("unconfigured author only", {}, {}, author,
+             ["blank committer name", "blank committer email"]),
+            ("unconfigured", {}, {}, [],
+             ["blank author name", "blank author email", "blank committer name", "blank committer email"]),
+            ("partial committer override with missing configured email", {"user.name": "Codex"}, {},
+             author + ["--committer-email", "bob@example.com"],
+             ["AI identity in committer: Codex <bob@example.com>"]),
+        ]
+        for label, config, extra, flags, errors in cases:
+            with self.subTest(case=label), tempfile.TemporaryDirectory() as tmp:
+                repo, message, env = self._draft_identity_fixture(tmp)
+                for key, value in config.items():
+                    subprocess.run(["git", "-C", repo, "config", key, value], check=True, env=env)
+                env.update(extra)
+                result = subprocess.run(
+                    [sys.executable, str(COMMIT_POLICY_SCRIPT), "--repo", str(repo),
+                     "--message-file", str(message), *flags],
+                    capture_output=True, text=True, timeout=10, env=env,
+                )
+                output = result.stdout + result.stderr
+                if errors:
+                    self.assertEqual(result.returncode, 1, output)
+                    for error in errors:
+                        self.assertIn(error, result.stderr)
+                else:
+                    self.assertEqual(result.returncode, 0, output)
+                    self.assertEqual(result.stdout, f"OK {message}\n")
+
+
 class ScopeProtocolPropertyTests(unittest.TestCase):
     def test_truncated_or_forged_status_markers_never_succeed(self):
         rng = random.Random(SEED + 2)

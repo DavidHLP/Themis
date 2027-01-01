@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Read-only validator for human authorship, Signed-off-by, and AI-disclosure placement."""
 import argparse
+import os
 from pathlib import Path
 import re
 import subprocess
@@ -118,11 +119,28 @@ def _git_output(repo, *args):
     return subprocess.check_output(cmd, text=True, stderr=subprocess.PIPE, timeout=10)
 
 
-def _git_config_default(repo, key):
-    try:
-        return _git_output(repo, "config", "--get", key).strip()
-    except subprocess.CalledProcessError:
-        return ""
+def _draft_identity(repo, role, name="", email=""):
+    """Resolve one draft identity independently, applying only that role's CLI overrides."""
+    if name and email:
+        return name, email
+    env = dict(os.environ)
+    prefix = "GIT_" + role.upper()
+    if name:
+        env[prefix + "_NAME"] = name
+    if email:
+        env[prefix + "_EMAIL"] = email
+    cmd = ["git"]
+    if repo:
+        cmd.extend(["-C", str(repo)])
+    cmd.extend(["var", prefix + "_IDENT"])
+    proc = subprocess.run(cmd, env=env, text=True, capture_output=True, timeout=10)
+    if proc.returncode:
+        # Leave unresolved identities blank; validation rejects them as missing.
+        return name, email
+    match = re.fullmatch(r"(.*)<([^<>]*)>\s+-?\d+\s+[+-]\d{4}", proc.stdout.strip())
+    if not match:
+        raise subprocess.CalledProcessError(1, cmd, output=proc.stdout, stderr="invalid Git identity output")
+    return name or match.group(1).strip(), email or match.group(2).strip()
 
 
 def _validate_commit_rev(repo, rev):
@@ -149,12 +167,8 @@ def main(argv=None):
     try:
         if args.message_file:
             message = Path(args.message_file).read_text(encoding="utf-8")
-            default_name = _git_config_default(args.repo, "user.name")
-            default_email = _git_config_default(args.repo, "user.email")
-            an = args.author_name or default_name
-            ae = args.author_email or default_email
-            cn = args.committer_name or an
-            ce = args.committer_email or ae
+            an, ae = _draft_identity(args.repo, "author", args.author_name, args.author_email)
+            cn, ce = _draft_identity(args.repo, "committer", args.committer_name, args.committer_email)
             errors = validate_commit_metadata(an, ae, cn, ce, message)
             if errors:
                 print(f"FAIL {args.message_file}: {'; '.join(errors)}", file=sys.stderr)
