@@ -44,6 +44,8 @@
 !/scripts/run-lim
 !/scripts/check-grants
 !/scripts/check-worktree
+!/scripts/check-commit-policy
+!/scripts/check-subagent-model
 !/tests/
 /tests/*
 !/tests/test_run_lim.py
@@ -52,6 +54,7 @@
 !/tests/test_worktree.py
 !/tests/test_evaluation.py
 !/tests/test_with_server.py
+!/tests/test_properties.py
 
 !/LICENSE
 !/docs/

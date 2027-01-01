@@ -44,7 +44,7 @@ Start a fresh session outside this repository. Check the host's loaded sources f
 
 To share personal user-level rules across all projects and clients without duplicating them in every client entry, create `USER.local.md` beside `SYSTEM.md` in the trusted checkout. Never commit it; `.gitignore` ignores it by default.
 
-Use `USER.local.md` for personal preferences, workflow conventions, optional feature toggles (such as second opinions) or conditional pointers to other local untracked files under `rules/` (for example `rules/*.local.md`). Keep it an untracked regular file you own with owner-only write permissions (for example `chmod 600 USER.local.md`), free of symlinks.
+Use `USER.local.md` for personal preferences, workflow conventions, optional feature toggles (such as second opinions) or conditional pointers to other local untracked files under `rules/` (for example `rules/*.local.md`). Keep it an untracked regular file you own with owner-only write permissions (for example `chmod 600 USER.local.md`), free of symlinks. On Linux or macOS, you can verify `USER.local.md` and `rules/*.local.md` without granting any permissions via `python3 scripts/check-grants --check-local-files`.
 
 `USER.local.md` is read only from the trusted checkout, never from a project repository, and is skipped silently when absent. It confers no standing grants (use [Optional standing authorization](#standing-authorization) instead) and cannot weaken core safeguards in `SYSTEM.md`. Keep client-specific settings outside the shared block in that client's entry file.
 
@@ -110,5 +110,7 @@ On other platforms or without the checker, verify the record is a regular file y
 ## Updates and migration
 
 Back up your entry before moving it. Run `git pull --ff-only` in the trusted checkout. Existing pointers to `SYSTEM.md` still work. Replace direct imports of retired guides with this entry. For older `myworkflow` setups, keep the existing markers and replace only their contents. Remove duplicate imports. If the checkout moved, relocate `USER.local.md` (and any local rule files) as well as any opted-in authorization record, recheck grants and [verify the setup](#verify-the-setup). Restore the backup if loading fails.
+
+Optional read-only helpers for external repositories and subagent selection: [check-commit-policy](scripts/check-commit-policy) (validates `rules/GIT.md` authorship, sign-off and AI-disclosure placement without installing hooks) and [check-subagent-model](scripts/check-subagent-model) (filters banned models/aliases and verifies returned provider, model and format against `rules/SUBAGENTS.md`).
 
 For changes here, run `python3 -B -m unittest discover -s tests` on Linux. Live workload controls require a [compatible host](rules/PERFORMANCE.md#launch-a-cpu-only-job).

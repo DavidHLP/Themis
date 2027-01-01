@@ -12,25 +12,6 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 
-AI_EMAIL_PATTERN = re.compile(
-    r"(?i)(?:@|\.)(?:anthropic|openai)\.com\b|"
-    r"(?:^|[<+._-])(?:claude(?:-?code)?|codex|copilot|chatgpt|cursoragent|swe-agent|aider|antigravity|.*\[bot\])@"
-)
-AI_NAME_PATTERN = re.compile(
-    r"(?i)^(?:"
-    r"claude(?:\s+(?:code|ai|opus|sonnet|haiku)|\s+\d[\w.-]*)?|"
-    r"(?:openai\s+)?codex(?:\s+cli)?|"
-    r"gemini(?:\s+(?:cli|code|pro|flash|\d[\w.-]*))?|"
-    r"antigravity|chatgpt|openai|anthropic|"
-    r"(?:github\s+)?copilot|cursor\s*agent|devin\s+ai|swe-agent|aider|"
-    r".*\[bot\]"
-    r")$"
-)
-SIGNOFF_PATTERN = re.compile(r"^Signed-off-by: [^<>]+ <[^<>\s]+@[^<>\s]+>$")
-DISCLOSURE_PATTERN = re.compile(
-    r"^(?P<name>\S.*?) defined the requirements, shaped the design, and made key decisions, "
-    r"while AI assisted with implementation and testing\.$"
-)
 SECRET_PATTERN = re.compile(
     r"-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----|gh[pousr]_[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16}|sk-[A-Za-z0-9]{20,}"
 )
@@ -38,82 +19,8 @@ LOCAL_PATH_PATTERN = re.compile(r"(?:^|[\s(`\"'])(?:/home/|/Users/|C:\\\\)")
 PY310_PLUS_STDLIB = {"tomllib"}
 
 
-def _is_ai_identity(name="", email=""):
-    name = name.strip()
-    email = email.strip().strip("<>")
-    return bool((name and AI_NAME_PATTERN.match(name)) or (email and AI_EMAIL_PATTERN.search(email)))
-
-
-def _parse_identity_value(value):
-    match = re.match(r"^(.*?)\s*<([^<>]+)>$", value.strip())
-    if match:
-        return match.group(1).strip(), match.group(2).strip()
-    return value.strip(), ""
-
-
-def _parse_trailers(message):
-    proc = subprocess.run(
-        ["git", "interpret-trailers", "--parse"],
-        input=message,
-        text=True,
-        capture_output=True,
-        check=True,
-        timeout=5,
-    )
-    return [line for line in proc.stdout.splitlines() if line.strip()]
-
-
-def validate_commit_metadata(author_name, author_email, committer_name, committer_email, message):
-    """Validate human-only authorship, sign-off, and optional AI disclosure placement."""
-    errors = []
-    for label, name, email in (
-        ("author", author_name, author_email),
-        ("committer", committer_name, committer_email),
-    ):
-        if not name or not name.strip():
-            errors.append(f"blank {label} name")
-        if not email or not email.strip():
-            errors.append(f"blank {label} email")
-        if _is_ai_identity(name or "", email or ""):
-            errors.append(f"AI identity in {label}: {name} <{email}>")
-
-    if not message or not message.strip():
-        return errors + ["empty commit message"]
-
-    trailers = _parse_trailers(message)
-    if not trailers or not SIGNOFF_PATTERN.match(trailers[-1]):
-        errors.append("missing final Signed-off-by trailer")
-
-    for trailer in trailers:
-        key, _, val = trailer.partition(": ")
-        if key.lower() in ("signed-off-by", "co-authored-by"):
-            t_name, t_email = _parse_identity_value(val)
-            if _is_ai_identity(t_name, t_email):
-                errors.append(f"AI identity in trailer: {trailer}")
-        if "while AI assisted with implementation and testing." in trailer:
-            errors.append("AI disclosure must precede trailers")
-
-    # Require any AI disclosure line to precede the trailing trailer block and final sign-off.
-    lines = [line.rstrip() for line in message.splitlines()]
-    while lines and not lines[-1]:
-        lines.pop()
-    first_trailer_idx = len(lines)
-    for i, line in enumerate(lines):
-        if re.match(r"^(?:Signed-off-by|Co-authored-by|Reviewed-by|Acked-by|Tested-by):\s", line, re.I):
-            first_trailer_idx = i
-            break
-    if trailers and not SIGNOFF_PATTERN.match(lines[-1]):
-        errors.append("final line must be Signed-off-by trailer")
-
-    for i, line in enumerate(lines):
-        if "while AI assisted with implementation and testing." in line:
-            if i >= first_trailer_idx:
-                errors.append("AI disclosure must precede trailers")
-            else:
-                match = DISCLOSURE_PATTERN.match(line)
-                if not match or _is_ai_identity(match.group("name"), ""):
-                    errors.append(f"invalid AI disclosure line: {line}")
-    return errors
+_COMMIT_POLICY = runpy.run_path(str(ROOT / "scripts/check-commit-policy"))
+validate_commit_metadata = _COMMIT_POLICY["validate_commit_metadata"]
 
 
 def markdown_anchors(text):

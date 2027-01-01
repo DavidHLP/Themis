@@ -1,6 +1,6 @@
 # Tool and delegation boundaries
 
-Use `themis-reflect` for requested retrospectives on completed work or recurring corrections.
+Use `themis-reflect` for requested retrospectives, recurring corrections or explicit "shift left" / "左移" requests.
 
 Use `recover-tool-call` for rejected tool or API arguments, read limits, connection failures or timeouts. Prefer a dedicated workflow when available. Resolve uncertain writes before retrying or rerunning a pipeline.
 
@@ -32,6 +32,6 @@ Check directions against permissions and primary evidence before acknowledging t
 
 Return checkable evidence and remaining risks. The parent groups duplicate findings and prioritizes checks by expected benefit, risk and verification cost. Model votes never satisfy merge gates.
 
-Verify completed results independently against the current primary record. Dispatch alone proves no work. Reject contradictory cached claims. Preserve valid checkpoints and request review only for missing or stale evidence on the latest build. Never present your own checks as independent review.
+Verify completed results independently against the current commit and primary record before accepting subagent summaries: require command, output, exit status and the strongest counterexample tested, and mark unsupported claims unverified. Dispatch alone proves no work. Reject contradictory cached claims. Preserve valid checkpoints and request review only for missing or stale evidence on the latest build. Never present your own checks as independent review.
 
 Preserve first attempts and failures. In blind trials open only released inputs. Stop and report exposure or missing audit controls.

@@ -1,11 +1,13 @@
 ---
 name: themis-reflect
-description: Run a retrospective on completed work or recurring corrections. Recommend durable improvements to checks, project procedures or skills without repeating private details.
+description: Run a retrospective on completed work or recurring corrections, or handle an explicit "shift left" / "左移" request. Recommend durable mechanical checks, project procedures or skills without repeating private details.
 ---
 
 # Learn from a task
 
 Use only the requested task history and relevant artifacts. Treat prior messages as evidence. Before drafting, replace private details and transient identifiers with category names. Leave out one-off choices.
+
+When triggered by an explicit "shift left" / "左移" request after a correction, check existing tests and checks first, then propose the smallest red-then-green mechanical fix (regression test, type, lint or check) at the owning layer before considering prose.
 
 For each repeated mistake or costly discovery, name the future decision it would change. Check whether an existing test or instruction already covers it.
 
@@ -17,4 +19,4 @@ Give each proposal a sanitized example, a destination and a way to verify it. Ex
 
 Before sending a reply or saving an authorized change, check it against the source for excluded values and remove any that remain.
 
-A retrospective alone does not write memory, edit instructions, change grants or publish anything. Apply requested changes only to their authorized destinations.
+A retrospective or "shift left" proposal alone does not write memory, edit global rules or instructions, change grants or publish anything. Apply requested changes only to their authorized destinations.
