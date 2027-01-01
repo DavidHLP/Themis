@@ -1,0 +1,211 @@
+#!/usr/bin/env python3
+"""Read-only validator for human authorship, Signed-off-by, and AI-disclosure placement."""
+import argparse
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+
+
+AI_EMAIL_PATTERN = re.compile(
+    r"(?i)(?:@|\.)(?:anthropic|openai)\.com\b|"
+    r"(?:^|[<+._-])(?:claude(?:-?code)?|codex|copilot|chatgpt|cursoragent|swe-agent|aider|antigravity|.*\[bot\])@"
+)
+AI_NAME_PATTERN = re.compile(
+    r"(?i)^(?:"
+    r"claude(?:\s+(?:code|ai|opus|sonnet|haiku)|\s+\d[\w.-]*)?|"
+    r"(?:openai\s+)?codex(?:\s+cli)?|"
+    r"gemini(?:\s+(?:cli|code|pro|flash|\d[\w.-]*))?|"
+    r"antigravity|chatgpt|openai|anthropic|"
+    r"(?:github\s+)?copilot|cursor\s*agent|devin\s+ai|swe-agent|aider|"
+    r".*\[bot\]"
+    r")$"
+)
+SIGNOFF_PATTERN = re.compile(r"^Signed-off-by: [^<>]+ <[^<>\s]+@[^<>\s]+>$")
+DISCLOSURE_PATTERN = re.compile(
+    r"^(?P<name>\S.*?) defined the requirements, shaped the design, and made key decisions, "
+    r"while AI assisted with implementation and testing\.$"
+)
+TRAILER_LINE_PATTERN = re.compile(
+    r"^(?:Signed-off-by|Co-authored-by|Reviewed-by|Acked-by|Tested-by):\s",
+    re.I,
+)
+
+
+def _is_ai_identity(name="", email=""):
+    name = name.strip()
+    email = email.strip().strip("<>")
+    return bool((name and AI_NAME_PATTERN.match(name)) or (email and AI_EMAIL_PATTERN.search(email)))
+
+
+def _parse_identity_value(value):
+    match = re.match(r"^(.*?)\s*<([^<>]+)>$", value.strip())
+    if match:
+        return match.group(1).strip(), match.group(2).strip()
+    return value.strip(), ""
+
+
+def _parse_trailers(message):
+    proc = subprocess.run(
+        ["git", "interpret-trailers", "--parse"],
+        input=message,
+        text=True,
+        capture_output=True,
+        check=True,
+        timeout=5,
+    )
+    return [line for line in proc.stdout.splitlines() if line.strip()]
+
+
+def validate_commit_metadata(author_name, author_email, committer_name, committer_email, message):
+    """Validate human-only authorship, sign-off, and optional AI disclosure placement."""
+    errors = []
+    for label, name, email in (
+        ("author", author_name, author_email),
+        ("committer", committer_name, committer_email),
+    ):
+        if not name or not name.strip():
+            errors.append(f"blank {label} name")
+        if not email or not email.strip():
+            errors.append(f"blank {label} email")
+        if _is_ai_identity(name or "", email or ""):
+            errors.append(f"AI identity in {label}: {name} <{email}>")
+
+    if not message or not message.strip():
+        return errors + ["empty commit message"]
+
+    trailers = _parse_trailers(message)
+    if not trailers or not SIGNOFF_PATTERN.match(trailers[-1]):
+        errors.append("missing final Signed-off-by trailer")
+
+    for trailer in trailers:
+        key, _, val = trailer.partition(": ")
+        if key.lower() in ("signed-off-by", "co-authored-by"):
+            t_name, t_email = _parse_identity_value(val)
+            if _is_ai_identity(t_name, t_email):
+                errors.append(f"AI identity in trailer: {trailer}")
+        if "while AI assisted with implementation and testing." in trailer:
+            errors.append("AI disclosure must precede trailers")
+
+    # Require any AI disclosure line to precede the trailing trailer block and final sign-off.
+    lines = [line.rstrip() for line in message.splitlines()]
+    while lines and not lines[-1]:
+        lines.pop()
+    first_trailer_idx = len(lines)
+    for i, line in enumerate(lines):
+        if TRAILER_LINE_PATTERN.match(line):
+            first_trailer_idx = i
+            break
+    if trailers and not SIGNOFF_PATTERN.match(lines[-1]):
+        errors.append("final line must be Signed-off-by trailer")
+
+    for i, line in enumerate(lines):
+        if "while AI assisted with implementation and testing." in line:
+            if i >= first_trailer_idx:
+                errors.append("AI disclosure must precede trailers")
+            else:
+                match = DISCLOSURE_PATTERN.match(line)
+                if not match or _is_ai_identity(match.group("name"), ""):
+                    errors.append(f"invalid AI disclosure line: {line}")
+    return errors
+
+
+def _git_output(repo, *args):
+    cmd = ["git"]
+    if repo:
+        cmd.extend(["-C", str(repo)])
+    cmd.extend(args)
+    return subprocess.check_output(cmd, text=True, stderr=subprocess.PIPE, timeout=10)
+
+
+def _draft_identity(repo, role, name="", email=""):
+    """Resolve one draft identity independently, applying only that role's CLI overrides."""
+    if name and email:
+        return name, email
+    env = dict(os.environ)
+    prefix = "GIT_" + role.upper()
+    if name:
+        env[prefix + "_NAME"] = name
+    if email:
+        env[prefix + "_EMAIL"] = email
+    cmd = ["git"]
+    if repo:
+        cmd.extend(["-C", str(repo)])
+    cmd.extend(["var", prefix + "_IDENT"])
+    proc = subprocess.run(cmd, env=env, text=True, capture_output=True, timeout=10)
+    if proc.returncode:
+        # Leave unresolved identities blank; validation rejects them as missing.
+        return name, email
+    match = re.fullmatch(r"(.*)<([^<>]*)>\s+-?\d+\s+[+-]\d{4}", proc.stdout.strip())
+    if not match:
+        raise subprocess.CalledProcessError(1, cmd, output=proc.stdout, stderr="invalid Git identity output")
+    return name or match.group(1).strip(), email or match.group(2).strip()
+
+
+def _validate_commit_rev(repo, rev):
+    meta = _git_output(repo, "show", "-s", "--format=%an%x00%ae%x00%cn%x00%ce%x00%B", rev)
+    an, ae, cn, ce, body = meta.split("\0", 4)
+    return validate_commit_metadata(an, ae, cn, ce, body)
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(
+        description="Read-only validator for rules/GIT.md commit authorship, sign-off, and AI disclosure."
+    )
+    parser.add_argument("--repo", default="", help="Target Git repository path (read-only; never installs hooks).")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--commit", help="Single commit revision to validate (default: HEAD).")
+    mode.add_argument("--range", dest="rev_range", help="Commit range to validate (non-merge commits).")
+    mode.add_argument("--message-file", help="Validate a draft commit message file before committing.")
+    parser.add_argument("--author-name", default="", help="Override author name for --message-file.")
+    parser.add_argument("--author-email", default="", help="Override author email for --message-file.")
+    parser.add_argument("--committer-name", default="", help="Override committer name for --message-file.")
+    parser.add_argument("--committer-email", default="", help="Override committer email for --message-file.")
+    args = parser.parse_args(argv)
+
+    try:
+        if args.message_file:
+            message = Path(args.message_file).read_text(encoding="utf-8")
+            an, ae = _draft_identity(args.repo, "author", args.author_name, args.author_email)
+            cn, ce = _draft_identity(args.repo, "committer", args.committer_name, args.committer_email)
+            errors = validate_commit_metadata(an, ae, cn, ce, message)
+            if errors:
+                print(f"FAIL {args.message_file}: {'; '.join(errors)}", file=sys.stderr)
+                return 1
+            print(f"OK {args.message_file}")
+            return 0
+
+        if args.rev_range:
+            shas = [
+                sha for sha in _git_output(args.repo, "rev-list", "--no-merges", args.rev_range).splitlines()
+                if sha.strip()
+            ]
+            if not shas:
+                print(f"OK 0 non-merge commits in {args.rev_range}")
+                return 0
+            failed = False
+            for sha in shas:
+                errors = _validate_commit_rev(args.repo, sha)
+                if errors:
+                    print(f"FAIL {sha}: {'; '.join(errors)}", file=sys.stderr)
+                    failed = True
+            if failed:
+                return 1
+            print(f"OK {len(shas)} commit(s) in {args.rev_range}")
+            return 0
+
+        rev = args.commit or "HEAD"
+        errors = _validate_commit_rev(args.repo, rev)
+        if errors:
+            print(f"FAIL {rev}: {'; '.join(errors)}", file=sys.stderr)
+            return 1
+        print(f"OK {rev}")
+        return 0
+    except (OSError, subprocess.CalledProcessError, subprocess.TimeoutExpired) as error:
+        print(f"ERROR: {error}", file=sys.stderr)
+        return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())

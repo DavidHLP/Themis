@@ -1,0 +1,199 @@
+#!/usr/bin/env python3
+"""Offline banned-model/alias filter and returned-model verification helper for rules/SUBAGENTS.md."""
+import argparse
+import json
+from pathlib import Path
+import re
+import sys
+
+
+ROOT = Path(__file__).absolute().parent.parent
+DEFAULT_BANNED_MODELS = frozenset({
+    "gpt-6-luna",
+    "gpt-6.1-sol",
+    "gpt-6.2-sol",
+    "gpt-6.1-terra",
+    "gpt-6-astra",
+    "gpt-6.2-astra",
+})
+
+
+def load_banned_models(rules_path=None):
+    """Read excluded base model IDs from rules/SUBAGENTS.md, falling back to built-in set."""
+    path = Path(rules_path) if rules_path else (ROOT / "rules" / "SUBAGENTS.md")
+    if not path.is_file():
+        return set(DEFAULT_BANNED_MODELS)
+    excluded = set()
+    for line in path.read_text(encoding="utf-8").splitlines():
+        if line.startswith("Exclude "):
+            excluded.update(m.strip().lower() for m in re.findall(r"`([^`]+)`", line) if m.strip())
+    return excluded or set(DEFAULT_BANNED_MODELS)
+
+
+def normalize_model_id(model):
+    """Normalize provider prefix, context brackets, casing, and separators for alias matching."""
+    text = (model or "").strip().lower()
+    if not text:
+        return ""
+    # Strip trailing context/routing brackets like [1m] or [200k].
+    text = re.sub(r"\[[^\]]*\]$", "", text).strip()
+    # Use the final slash-delimited segment (strip provider/router prefixes).
+    if "/" in text:
+        text = text.rsplit("/", 1)[-1].strip()
+    text = text.replace("_", "-")
+    # Normalize missing hyphen after gpt (e.g., gpt6-luna -> gpt-6-luna).
+    text = re.sub(r"^gpt(?=\d)", "gpt-", text)
+    return text
+
+
+def is_banned_model(model, banned_models=None):
+    """Return True if model or its alias matches the rules/SUBAGENTS.md denylist."""
+    norm = normalize_model_id(model)
+    if not norm:
+        return True
+    banned = banned_models if banned_models is not None else load_banned_models()
+    for bad in banned:
+        bad_norm = normalize_model_id(bad)
+        if not bad_norm:
+            continue
+        if norm == bad_norm:
+            return True
+        if norm.startswith(bad_norm) and len(norm) > len(bad_norm) and norm[len(bad_norm)] in ("-", ":", "@", "."):
+            return True
+    return False
+
+
+def filter_models(candidates, banned_models=None):
+    """Return (allowed, rejected) preserving order for auto-selection, retry, or fallback."""
+    banned = banned_models if banned_models is not None else load_banned_models()
+    allowed = []
+    rejected = []
+    for raw in candidates:
+        item = (raw or "").strip()
+        if not item:
+            continue
+        if is_banned_model(item, banned):
+            rejected.append(item)
+        else:
+            allowed.append(item)
+    return allowed, rejected
+
+
+def verify_returned_result(
+    returned_provider,
+    returned_model,
+    expected_provider="",
+    expected_model="",
+    expected_format="",
+    output_text=None,
+    mode="auto",
+    banned_models=None,
+):
+    """Verify actual returned provider, model, and required output format before acceptance."""
+    errors = []
+    provider = (returned_provider or "").strip()
+    model = (returned_model or "").strip()
+
+    if not provider:
+        errors.append("missing returned provider")
+    if not model:
+        errors.append("missing returned model")
+
+    if mode == "auto" and model and is_banned_model(model, banned_models):
+        errors.append(f"banned model returned in auto mode: {model}")
+
+    if expected_provider and provider.lower() != expected_provider.strip().lower():
+        errors.append(f"provider mismatch: expected {expected_provider.strip()}, got {provider or '<empty>'}")
+
+    if expected_model and normalize_model_id(model) != normalize_model_id(expected_model):
+        errors.append(f"model mismatch: expected {expected_model.strip()}, got {model or '<empty>'}")
+
+    fmt = (expected_format or "").strip().lower()
+    if fmt:
+        if output_text is None:
+            errors.append(f"missing output for format check ({fmt})")
+        elif fmt == "json":
+            try:
+                json.loads(output_text)
+            except ValueError as err:
+                errors.append(f"invalid json output: {err}")
+        elif fmt in ("text", "markdown"):
+            if not output_text.strip():
+                errors.append(f"empty {fmt} output")
+        else:
+            errors.append(f"unsupported expected format: {fmt}")
+
+    return errors
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(
+        description="Offline banned-model/alias filter and returned-result verifier for rules/SUBAGENTS.md."
+    )
+    parser.add_argument("--rules", default="", help="Optional path to rules/SUBAGENTS.md.")
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    p_check = sub.add_parser("check", help="Check a single model ID for auto-selection/retry/fallback.")
+    p_check.add_argument("model", help="Candidate model ID or alias.")
+
+    p_filter = sub.add_parser("filter", help="Filter candidate model IDs, printing allowed models.")
+    p_filter.add_argument("models", nargs="*", help="Candidate model IDs (or use --stdin).")
+    p_filter.add_argument("--stdin", action="store_true", help="Read candidate model IDs one per line from stdin.")
+
+    p_verify = sub.add_parser("verify", help="Verify actual returned provider, model, and output format.")
+    p_verify.add_argument("--returned-provider", required=True)
+    p_verify.add_argument("--returned-model", required=True)
+    p_verify.add_argument("--expected-provider", default="")
+    p_verify.add_argument("--expected-model", default="")
+    p_verify.add_argument("--expected-format", default="", choices=["", "json", "text", "markdown"])
+    p_verify.add_argument("--output-file", default="", help="File containing returned output to verify.")
+    p_verify.add_argument("--mode", default="auto", choices=["auto", "explicit"])
+
+    args = parser.parse_args(argv)
+    banned = load_banned_models(args.rules or None)
+
+    if args.command == "check":
+        if is_banned_model(args.model, banned):
+            print(f"REJECT {args.model}", file=sys.stderr)
+            return 1
+        print(f"ALLOW {args.model}")
+        return 0
+
+    if args.command == "filter":
+        candidates = list(args.models)
+        if args.stdin:
+            candidates.extend(line.strip() for line in sys.stdin if line.strip())
+        allowed, _ = filter_models(candidates, banned)
+        for item in allowed:
+            print(item)
+        return 0 if allowed else 1
+
+    if args.command == "verify":
+        output_text = None
+        if args.output_file:
+            try:
+                output_text = Path(args.output_file).read_text(encoding="utf-8")
+            except OSError as err:
+                print(f"ERROR reading output file: {err}", file=sys.stderr)
+                return 2
+        errors = verify_returned_result(
+            returned_provider=args.returned_provider,
+            returned_model=args.returned_model,
+            expected_provider=args.expected_provider,
+            expected_model=args.expected_model,
+            expected_format=args.expected_format,
+            output_text=output_text,
+            mode=args.mode,
+            banned_models=banned,
+        )
+        if errors:
+            print(f"FAIL: {'; '.join(errors)}", file=sys.stderr)
+            return 1
+        print(f"OK {args.returned_provider}/{args.returned_model}")
+        return 0
+
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())
